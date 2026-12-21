@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { invoke, rovo } from '#bridge';
+import { exposed } from '#core/engine/link.js';
+import { partName } from '#core/parts.js';
+import { DECISION, From, Ticket, langName, nice, plural, tone, verdictText } from './ui.jsx';
+
+const Cars = ({ hits, total, label }) => (
+  <div className="cars">
+    <p><b>{hits} of {total}</b> {label}</p>
+    <div className="pips" aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} className={i < hits ? 'yes' : ''} />)}</div>
+  </div>
+);
+
+function supplierDraft(s) {
+  const c = s.link.best.change;
+  const what = c.kind === 'software' ? `run software ${c.version} or later` : `were built on or after ${c.effective}`;
+  return [
+    `We have ${s.count} field complaints about the ${partName(s.component).toLowerCase()} on the ${s.model}. ${s.link.best.hits} of those cars ${what}, when this change took effect.`,
+    'This is a possible link, not a confirmed cause.',
+    'Please share inspection records and any deviations for this change, and tell us which units are affected.',
+  ].join('\n');
+}
+
+export function SignalDetail({ s, decision, latest, onChanged }) {
+  const [form, setForm] = useState(null); // 'supplier' | 'dismiss'
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
+  const [related, setRelated] = useState(null);
+  const [all, setAll] = useState(false);
+  const best = s.link.best;
+  const repair = s.link.repair;
+
+  useEffect(() => { setForm(null); setNote(null); setAll(false); }, [s.id]);
+  useEffect(() => {
+    if (!best) { setRelated(null); return undefined; }
+    let live = true;
+    setRelated('loading');
+    invoke('related', { changeKey: best.change.key }).then((r) => live && setRelated(r)).catch(() => live && setRelated('failed'));
+    return () => { live = false; };
+  }, [best?.change.key, decision?.issueKey]);
+
+  const act = async (name, payload, done) => {
+    setBusy(true); setNote(null);
+    try { const res = await invoke(name, { signalId: s.id, ...payload }); setForm(null); setNote({ ok: true, text: done(res) }); await onChanged(); }
+    catch (e) { setNote({ ok: false, text: e.message }); }
+    finally { setBusy(false); }
+  };
+
+  const status = decision?.status || 'open';
+  const shown = [...s.complaints].reverse().slice(0, all ? undefined : 4);
+
+  return (
+    <article className="detail">
+      <header className={`hero ${tone(s)}`}>
+        <div>
+          <p className="state">{verdictText(s)}</p>
+          <h2>{s.title}</h2>
+          <p className="sub">{plural(s.count, 'complaint')} in {plural(s.languages.length, 'language')}, {s.lastWeek} in the last 7 days</p>
+        </div>
+        <dl>
+          <div><dt>First flagged</dt><dd>{nice(s.raisedOn)}</dd></div>
+          <div><dt>Decision</dt><dd>{DECISION[status]}</dd></div>
+        </dl>
+        {best && <p className="link">Shares a change: <Ticket id={best.change.key} /> {best.change.title}, {nice(best.change.effective)}</p>}
+        {!best && s.link.verdict === 'repair' && <p className="link">Most of these cars had body repairs before the complaint. No engineering change fits.</p>}
+        {!best && s.link.verdict === 'unexplained' && <p className="link">No engineering change to this part fits these cars.</p>}
+      </header>
+
+      <div className="actions">
+        {decision?.issueKey ? <p>Investigation <Ticket id={decision.issueKey} /> is open.</p> : (
+          <>
+            <button className="primary" disabled={busy || !latest} onClick={() => act('investigate', {}, (r) => (r.already ? `${r.issueKey} was already open.` : `Opened ${r.issueKey} and linked ${r.linked} of ${r.wanted} tickets.`))}>Open investigation</button>
+            <button disabled={busy || !latest} onClick={() => act('decide', { status: status === 'watching' ? 'open' : 'watching' }, () => (status === 'watching' ? 'No longer watching.' : 'Watching this signal.'))}>{status === 'watching' ? 'Stop watching' : 'Watch'}</button>
+            <button disabled={busy || !latest} onClick={() => { setForm('dismiss'); setText(''); }}>Dismiss</button>
+          </>
+        )}
+        {best && <button disabled={busy || !latest} onClick={() => { setForm('supplier'); setText(supplierDraft(s)); }}>{best.change.kind === 'supplier' ? 'Ask supplier' : 'Ask change owner'}</button>}
+        <button className="quiet" onClick={() => rovo.open({ type: 'forge', agentName: 'Tracer', agentKey: 'tracer-agent', prompt: `Explain signal ${s.id} as of ${s.asOf}` }).catch(() => setNote({ ok: false, text: 'Rovo is not available on this site.' }))}>Ask Rovo</button>
+        {!latest && <p className="hint">Move to the latest day to decide.</p>}
+      </div>
+      {form && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); if (form === 'dismiss') act('decide', { status: 'dismissed', reason: text }, () => 'Dismissed.'); else act('askSupplier', { text }, (r) => `Comment added to ${r.key}.`); }}>
+          <label htmlFor="t">{form === 'dismiss' ? 'Why is this not a concern?' : `Comment to add on ${best.change.key}`}</label>
+          <textarea id="t" rows={form === 'dismiss' ? 2 : 6} value={text} onChange={(e) => setText(e.target.value)} required />
+          <div><button className="primary" disabled={busy || !text.trim()}>{form === 'dismiss' ? 'Dismiss signal' : 'Add comment'}</button><button type="button" onClick={() => setForm(null)}>Cancel</button></div>
+        </form>
+      )}
+      {note && <p role="status" className={note.ok ? 'note' : 'note bad'}>{note.text}</p>}
+
+      <section>
+        <h3>What these cars share <From who="code" /></h3>
+        {best && <div className="compare">
+          <Cars hits={best.hits} total={best.total} label={best.change.kind === 'software' ? `run software ${best.change.version} or later` : `built since ${nice(best.change.effective)}`} />
+          <Cars hits={best.controlHits} total={best.controlTotal} label={`among other ${s.model} complaints`} />
+        </div>}
+        {!best && <div className="compare">
+          <Cars hits={repair.hits} total={repair.total} label="had an earlier body repair" />
+          <Cars hits={repair.controlHits} total={repair.controlTotal} label={`among other ${s.model} complaints`} />
+        </div>}
+        <div className="cols">
+          <div><h4>For</h4><ul>{s.link.evidence.for.map((e) => <li key={e}>{e}</li>)}{!s.link.evidence.for.length && <li>Nothing yet.</li>}</ul></div>
+          <div><h4>Against</h4><ul>{s.link.evidence.against.map((e) => <li key={e}>{e}</li>)}</ul></div>
+        </div>
+        {s.link.ruledOut.length > 0 && <details><summary>Changes ruled out ({s.link.ruledOut.length})</summary><ul>{s.link.ruledOut.map((c) => <li key={c.change.key}><Ticket id={c.change.key} /> {c.change.title}. {c.sameComponent ? `Only ${c.hits} of ${c.total} cars exposed, or no more than usual.` : 'Different part.'}</li>)}</ul></details>}
+      </section>
+
+      <section>
+        <h3>What drivers said <From who="ai" /></h3>
+        <ul className="said">{shown.map((c) => (
+          <li key={c.id}>
+            <p className="gist">{c.gist || 'No summary.'}</p>
+            <p className="original" lang={c.language}>{c.text}</p>
+            <p className="meta"><Ticket id={c.id} /><span>{nice(c.reported)}</span><span>{langName(c.language)}</span><span>built {nice(c.built)}</span>{best && <span>{exposed(c, best.change) ? 'exposed' : 'not exposed'}</span>}</p>
+          </li>))}
+        </ul>
+        {s.complaints.length > 4 && <button className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.complaints.length}`}</button>}
+      </section>
+
+      {best && <section>
+        <h3>Already connected to {best.change.key} <From who="graph" /></h3>
+        {related === 'loading' && <p className="muted">Looking up connected work…</p>}
+        {related === 'failed' && <p className="muted">Connected work could not be loaded.</p>}
+        {Array.isArray(related) && !related.length && <p className="muted">Nothing is linked to this change yet.</p>}
+        {Array.isArray(related) && related.length > 0 && <ul className="plainlist">{related.map((n) => <li key={n.id}>{n.title}{n.status && <span className="muted">, {n.status}</span>}</li>)}</ul>}
+      </section>}
+    </article>
+  );
+}

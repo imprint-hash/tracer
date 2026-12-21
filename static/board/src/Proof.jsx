@@ -1,0 +1,62 @@
+import { useMemo } from 'react';
+import { makeCompany, TRUTH, START, END } from '#core/demo/company.js';
+import { monthlyReview } from '#core/engine/detect.js';
+import { raisedOver } from '#core/analysis.js';
+import { dayOf } from '#core/engine/stats.js';
+import { partName } from '#core/parts.js';
+import backtest from '../../../docs/backtest.json';
+import { From, nice, plural } from './ui.jsx';
+
+const id = (c) => [c.model, c.built, c.reported, c.mileage, c.text].join('|');
+
+export function Proof({ complaints }) {
+  const demo = useMemo(() => {
+    const truth = new Map(makeCompany(7).map((c) => [id(c), c]));
+    const mine = complaints.filter((c) => truth.has(id(c)));
+    if (mine.length < 100) return null;
+    const right = (key) => mine.filter((c) => c[key] === truth.get(id(c))[key]).length;
+    const raised = raisedOver(complaints);
+    const review = monthlyReview(complaints, START, END);
+    return {
+      n: mine.length, part: right('component'), language: right('language'), repair: right('priorRepair'),
+      rows: Object.entries(TRUTH).map(([key, t]) => ({ key, ...t, flagged: raised.get(key)?.asOf, review: review.get(key) })),
+      falseAlarms: [...raised.keys()].filter((k) => !TRUTH[k]).map((k) => { const [m, p] = k.split('|'); return `${partName(p)}, ${m}`; }),
+    };
+  }, [complaints]);
+
+  const h = backtest.heldOut;
+  const share = (a, b) => `${a} of ${b}`;
+  return (
+    <div className="proof">
+      <h2>Does it work?</h2>
+      <section>
+        <h3>This company</h3>
+        {!demo && <p className="muted">This check needs the demo company, because only there do we know what was really wrong.</p>}
+        {demo && <>
+          <p>Halden Motors is made up, so we know the right answers. The detector does not get them.</p>
+          <div className="scroll"><table>
+            <thead><tr><th>What was really wrong</th><th>Tracer flagged it</th><th>Monthly review</th><th>Head start</th></tr></thead>
+            <tbody>{demo.rows.map((r) => <tr key={r.key}><td>{r.label}</td><td>{r.flagged ? nice(r.flagged) : 'Missed'}</td><td>{r.review ? nice(r.review) : 'Missed'}</td><td>{r.flagged && r.review ? plural(dayOf(r.review) - dayOf(r.flagged), 'day') : r.flagged ? 'Only Tracer' : 'None'}</td></tr>)}</tbody>
+          </table></div>
+          <p>{demo.falseAlarms.length ? `False alarms: ${demo.falseAlarms.join('; ')}.` : 'No false alarms in this company.'}</p>
+          <p className="muted">Monthly review means: open a case when a part on one model gets 10 complaints in a calendar month.</p>
+          <h4>Reading accuracy <From who="ai" /></h4>
+          <ul className="score"><li><b>{share(demo.part, demo.n)}</b> right part</li><li><b>{share(demo.language, demo.n)}</b> right language</li><li><b>{share(demo.repair, demo.n)}</b> earlier repair spotted correctly</li></ul>
+        </>}
+      </section>
+      <section>
+        <h3>{h.companies} simulated companies <From who="code" /></h3>
+        <p>Settings were chosen on 100 other companies. One in ten complaints was filed under a random part, to stand in for reading mistakes.</p>
+        <div className="scroll"><table>
+          <thead><tr><th>Problem</th><th>Flagged</th><th>Right explanation</th><th>Monthly review</th><th>Typical head start</th></tr></thead>
+          <tbody>{Object.entries(h.defects).map(([k, d]) => <tr key={k}><td>{TRUTH[k].label}</td><td>{share(d.caught, h.companies)}</td><td>{d.rightCause}</td><td>{d.baseCaught}</td><td>{d.medianLead == null ? 'None' : `${d.medianLead} days`}</td></tr>)}</tbody>
+        </table></div>
+        <ul>
+          <li>Slow problems are mostly missed. The faint door leak was flagged in only {h.defects['K1|door_seal'].caught} of {h.companies}.</li>
+          <li>{h.falseQuiet} false alarms across {h.companies} companies with nothing wrong, over {Math.round((dayOf(END) - dayOf(START)) / 30)} months each. The monthly review raised {h.baseFalseQuiet}. Tracer is earlier, and pays for it with more false alarms.</li>
+          <li>All of this is simulated. It has not been tried on a real manufacturer’s complaints.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}

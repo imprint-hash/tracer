@@ -1,7 +1,134 @@
-exports.run = (event, context) => {
-    console.log(event, context);
+import Resolver from '@forge/resolver';
+import { route } from '@forge/api';
+import { allReadings, allCases, clearReadings, getCase, setCase, getConfig, setConfig, getJob, setJob } from './store.js';
+import { allowed, call, readChanges, relatedWork, requirePermission, safeKey, user } from './jira.js';
+import { board, forAgent, latestDate } from './analysis.js';
+import { openInvestigation } from './investigate.js';
+import { queue } from './worker.js';
 
-    return {
-        hello: "world"
-    };
-};
+export { worker, onIssueCreated } from './worker.js';
+
+const CANNOT_SEE = 'You need access to the complaints project to use Tracer.';
+const NOT_ADMIN = 'Only an admin of the complaints project can do this.';
+
+async function canSee() {
+  const config = await getConfig();
+  await requirePermission(config.complaints, 'BROWSE_PROJECTS', CANNOT_SEE);
+  return config;
+}
+
+/** Everything needed to work out the board, limited to what this person may see. */
+async function facts(asOf) {
+  const config = await canSee();
+  const [complaints, changes] = await Promise.all([allReadings(), readChanges(config.changes)]);
+  const last = latestDate(complaints);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(asOf || '') && asOf < last ? asOf : last;
+  return { config, complaints, changes, day };
+}
+
+async function findSignal(signalId, asOf) {
+  const f = await facts(asOf);
+  const signals = board(f.complaints, f.changes, f.day);
+  return { ...f, signals, signal: signals.find((s) => s.id === signalId) };
+}
+
+const r = new Resolver();
+
+r.define('board', async ({ context }) => {
+  const { config, complaints, changes } = await facts();
+  const [cases, job, admin] = await Promise.all([allCases(), getJob(), allowed(config.complaints, 'ADMINISTER_PROJECTS').catch(() => false)]);
+  return { config, complaints, changes, cases, job, admin, siteUrl: context.siteUrl };
+});
+
+r.define('job', async () => { await canSee(); return getJob(); });
+
+r.define('start', async ({ payload }) => {
+  const config = await getConfig();
+  await requirePermission(config.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
+  const step = payload.step === 'load' ? 'load' : 'scan';
+  const job = await getJob();
+  const busy = ['queued', 'loading', 'reading'].includes(job?.state) && Date.now() - Date.parse(job.at) < 10 * 60000;
+  if (busy) return job;
+  if (payload.fresh === true) await clearReadings();
+  await setJob({ state: 'queued' });
+  await queue.push({ body: { step } });
+  return getJob();
+});
+
+r.define('configure', async ({ payload }) => {
+  const next = { complaints: safeKey(payload.complaints), changes: safeKey(payload.changes) };
+  const now = await getConfig();
+  await requirePermission(now.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
+  await requirePermission(next.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
+  if (next.complaints !== now.complaints) await clearReadings();
+  await setConfig(next);
+  return next;
+});
+
+r.define('decide', async ({ payload, context }) => {
+  const config = await canSee();
+  await requirePermission(config.complaints, 'EDIT_ISSUES', 'You need edit access to the complaints project to decide on a signal.');
+  if (!['open', 'watching', 'dismissed'].includes(payload.status)) throw new Error('Unknown decision.');
+  const reason = String(payload.reason || '').trim().slice(0, 300);
+  if (payload.status === 'dismissed' && !reason) throw new Error('Say why you are dismissing it.');
+  const signalId = String(payload.signalId || '').slice(0, 60);
+  const old = await getCase(signalId);
+  if (old?.issueKey) throw new Error(`${old.issueKey} is already open for this signal.`);
+  const value = { status: payload.status, reason, by: context.accountId, at: new Date().toISOString() };
+  await setCase(signalId, value);
+  return value;
+});
+
+r.define('investigate', async ({ payload, context }) => {
+  const { signal, config } = await findSignal(payload.signalId);
+  if (!signal) throw new Error('That signal is no longer on the board.');
+  return openInvestigation(signal, config, context.accountId);
+});
+
+r.define('askSupplier', async ({ payload }) => {
+  const { signal } = await findSignal(payload.signalId);
+  const change = signal?.link.best?.change;
+  if (!change) throw new Error('There is no linked change to comment on.');
+  const text = String(payload.text || '').trim().slice(0, 3000);
+  if (!text) throw new Error('The message is empty.');
+  await call(user(), route`/rest/api/3/issue/${change.key}/comment`, 'POST', {
+    body: { type: 'doc', version: 1, content: text.split('\n').filter(Boolean).map((t) => ({ type: 'paragraph', content: [{ type: 'text', text: t }] })) },
+  });
+  return { key: change.key };
+});
+
+r.define('related', async ({ payload, context }) => {
+  await canSee();
+  const { changes } = await getConfig();
+  const change = (await readChanges(changes)).find((c) => c.key === payload.changeKey);
+  if (!change) return [];
+  return relatedWork(context.cloudId, change.issueId);
+});
+
+export const resolver = r.getDefinitions();
+
+// Rovo and MCP. These run as the person asking and use the same checks as the board.
+export async function actionList(payload) {
+  const { signals, day, complaints } = await findSignal('', payload.asOf);
+  const cases = await allCases();
+  return { asOf: day, complaintsRead: complaints.filter((c) => c.reported <= day).length, signals: signals.map((s) => forAgent(s, cases[s.id])) };
+}
+
+export async function actionExplain(payload) {
+  const { signal, day } = await findSignal(payload.signalId, payload.asOf);
+  if (!signal) return { error: 'No such signal on that date. Call list-signals first.' };
+  return {
+    asOf: day,
+    ...forAgent(signal, await getCase(signal.id)),
+    evidenceFor: signal.link.evidence.for,
+    evidenceAgainst: signal.link.evidence.against,
+    ruledOut: signal.link.ruledOut.map((c) => `${c.change.key} ${c.change.title}: ${c.hits} of ${c.total} cars exposed${c.sameComponent ? '' : ', different part'}`),
+    samples: signal.complaints.slice(-5).map((c) => ({ key: c.id, reported: c.reported, language: c.language, gist: c.gist })),
+  };
+}
+
+export async function actionInvestigate(payload, context) {
+  const { signal, config } = await findSignal(payload.signalId);
+  if (!signal) return { error: 'No such signal. Call list-signals first.' };
+  return openInvestigation(signal, config, context?.accountId || context?.principal?.accountId || null);
+}

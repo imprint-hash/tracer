@@ -1,0 +1,26 @@
+import { router } from '#bridge';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const nice = (iso) => (iso ? `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : '');
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+const LANGS = { en: 'English', de: 'German', es: 'Spanish', pt: 'Portuguese' };
+export const langName = (code) => LANGS[code] || code;
+
+/** Says where a figure or sentence came from. */
+export const From = ({ who }) => (
+  <span className={`from from-${who}`}>{who === 'code' ? 'Counted by code' : who === 'ai' ? 'Read by AI' : 'Teamwork Graph'}</span>
+);
+
+export const Ticket = ({ id }) => (
+  <button type="button" className="ticket" onClick={() => router.open(`/browse/${id}`)}>{id}</button>
+);
+
+export function verdictText(s) {
+  const b = s.link.best;
+  if (b) return b.strength === 'strong' ? 'Strong possible link' : 'Weak possible link';
+  if (s.link.verdict === 'repair') return 'Points to earlier repairs';
+  return 'No link found';
+}
+export const tone = (s) => (s.link.best ? (s.link.best.strength === 'strong' ? 'hot' : 'warm') : s.link.verdict === 'repair' ? 'cool' : 'plain');
+export const DECISION = { open: 'Needs a decision', watching: 'Watching', dismissed: 'Dismissed', investigating: 'Investigating' };

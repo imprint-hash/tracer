@@ -1,0 +1,78 @@
+import api, { route } from '@forge/api';
+import { issueToChange } from './tickets.js';
+
+const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
+
+export async function call(as, path, method = 'GET', body) {
+  const res = await as.requestJira(path, { method, headers: JSON_HEADERS, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const text = await res.text();
+  if (!res.ok) {
+    const err = new Error(`Jira answered ${res.status}: ${text.slice(0, 300)}`);
+    err.status = res.status;
+    throw err;
+  }
+  return text ? JSON.parse(text) : null;
+}
+
+export const app = () => api.asApp();
+export const user = () => api.asUser();
+
+// Project keys go into JQL, so only accept what Jira itself allows.
+export function safeKey(key) {
+  if (!/^[A-Z][A-Z0-9_]{1,19}$/.test(key || '')) throw new Error('That is not a valid project key.');
+  return key;
+}
+
+export async function search(as, jql, fields) {
+  const out = [];
+  let nextPageToken;
+  do {
+    const page = await call(as, route`/rest/api/3/search/jql`, 'POST', { jql, fields, maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) });
+    out.push(...page.issues);
+    nextPageToken = page.nextPageToken;
+  } while (nextPageToken);
+  return out;
+}
+
+/** Changes are always read as the person looking, so nobody sees a ticket they cannot open. */
+export async function readChanges(projectKey) {
+  const issues = await search(user(), `project = "${safeKey(projectKey)}" AND labels = engineering-change ORDER BY key`, ['summary', 'description']);
+  return issues.map(issueToChange).filter(Boolean);
+}
+
+export async function allowed(projectKey, permission) {
+  const res = await call(user(), route`/rest/api/3/mypermissions?projectKey=${safeKey(projectKey)}&permissions=${permission}`);
+  return res.permissions?.[permission]?.havePermission === true;
+}
+
+export async function requirePermission(projectKey, permission, message) {
+  let ok = false;
+  try { ok = await allowed(projectKey, permission); } catch (e) { if (![400, 403, 404].includes(e.status)) throw e; }
+  if (!ok) throw new Error(message);
+}
+
+/** First usable ticket type in a project, preferring the names given. */
+export async function ticketType(as, projectKey, wanted) {
+  const res = await call(as, route`/rest/api/3/issue/createmeta/${projectKey}/issuetypes`);
+  const types = (res.issueTypes || []).filter((t) => !t.subtask);
+  for (const name of wanted) {
+    const hit = types.find((t) => t.name.toLowerCase().includes(name));
+    if (hit) return hit.id;
+  }
+  if (!types.length) throw new Error(`No ticket type available in ${projectKey}`);
+  return types[0].id;
+}
+
+const RELATED = `query Tracer_related($id: ID!) {
+  jiraWorkItemHierarchy(id: $id, kinds: [LINKED, PARENT, CHILD, BLOCKS, BLOCKED_BY], first: 25) {
+    edges { node { __typename ... on JiraWorkItem { id title status { name } } } }
+  }
+}`;
+
+/** Work already connected to a change, from the Teamwork Graph, as the person looking. */
+export async function relatedWork(cloudId, issueId) {
+  const { data, errors } = await user().requestTeamworkGraph(RELATED, { id: `ari:cloud:jira:${cloudId}:issue/${issueId}` });
+  if (errors?.length) throw new Error(errors[0].message);
+  return (data?.jiraWorkItemHierarchy?.edges || []).map((e) => e.node).filter((n) => n?.title)
+    .map((n) => ({ id: n.id, title: n.title, status: n.status?.name || '' }));
+}

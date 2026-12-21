@@ -1,4 +1,5 @@
 node_modules/
 .idea/
-
 /.forge/
+static/board/dist/
+static/board/dist-mock/
