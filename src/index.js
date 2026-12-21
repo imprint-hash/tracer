@@ -1,4 +1,4 @@
-import Resolver from '@forge/resolver';
+import resolverPackage from '@forge/resolver';
 import { route } from '@forge/api';
 import { allReadings, allCases, clearReadings, getCase, setCase, getConfig, setConfig, getJob, setJob } from './store.js';
 import { allowed, call, readChanges, relatedWork, requirePermission, safeKey, user } from './jira.js';
@@ -32,6 +32,8 @@ async function findSignal(signalId, asOf) {
   return { ...f, signals, signal: signals.find((s) => s.id === signalId) };
 }
 
+// The package is CommonJS, so its class sits under `default` in an ES module build.
+const Resolver = resolverPackage.default ?? resolverPackage;
 const r = new Resolver();
 
 r.define('board', async ({ context }) => {
