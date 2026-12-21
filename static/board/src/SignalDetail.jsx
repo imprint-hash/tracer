@@ -47,6 +47,14 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
     finally { setBusy(false); }
   };
 
+  const askRovo = async () => {
+    setNote(null);
+    try {
+      if (!(await rovo.isEnabled())) { setNote({ ok: false, text: 'Rovo is switched off on this site. A site admin can turn it on in Atlassian Administration.' }); return; }
+      await rovo.open({ type: 'forge', agentName: 'Tracer', agentKey: 'tracer-agent', prompt: `Explain signal ${s.id} as of ${s.asOf}` });
+    } catch (e) { setNote({ ok: false, text: `Rovo did not open: ${e.message}` }); }
+  };
+
   const status = decision?.status || 'open';
   const shown = [...s.complaints].reverse().slice(0, all ? undefined : 4);
 
@@ -76,7 +84,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           </>
         )}
         {best && <button disabled={busy || !latest} onClick={() => { setForm('supplier'); setText(supplierDraft(s)); }}>{best.change.kind === 'supplier' ? 'Ask supplier' : 'Ask change owner'}</button>}
-        <button className="quiet" onClick={() => rovo.open({ type: 'forge', agentName: 'Tracer', agentKey: 'tracer-agent', prompt: `Explain signal ${s.id} as of ${s.asOf}` }).catch(() => setNote({ ok: false, text: 'Rovo is not available on this site.' }))}>Ask Rovo</button>
+        <button className="quiet" onClick={askRovo}>Ask Rovo</button>
         {!latest && <p className="hint">Move to the latest day to decide.</p>}
       </div>
       {form && (
