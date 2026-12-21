@@ -1,0 +1,46 @@
+{
+ "settings": {
+  "windowDays": 14,
+  "baselineDays": 90,
+  "minCount": 6,
+  "maxP": 0.002,
+  "priorCount": 1
+ },
+ "heldOut": {
+  "defects": {
+   "K3|brake_booster": {
+    "caught": 200,
+    "rightCause": 196,
+    "baseCaught": 195,
+    "medianLead": 15,
+    "leadCases": 195
+   },
+   "E5|charging": {
+    "caught": 196,
+    "rightCause": 181,
+    "baseCaught": 192,
+    "medianLead": 24,
+    "leadCases": 188
+   },
+   "K1|door_seal": {
+    "caught": 10,
+    "rightCause": 3,
+    "baseCaught": 0,
+    "medianLead": null,
+    "leadCases": 0
+   },
+   "K1|exhaust": {
+    "caught": 184,
+    "rightCause": 180,
+    "baseCaught": 144,
+    "medianLead": 21,
+    "leadCases": 141
+   }
+  },
+  "falseBusy": 30,
+  "falseQuiet": 30,
+  "baseFalseBusy": 1,
+  "baseFalseQuiet": 1,
+  "companies": 200
+ }
+}
