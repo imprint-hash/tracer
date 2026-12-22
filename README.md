@@ -23,7 +23,7 @@ Tracer never says "cause". Overlap in time is a reason to inspect parts, not pro
 | "Is this complaint part of a pattern?" | `jira:issueContext` |
 | Reading complaints | `@forge/llm`, Claude Haiku |
 | Reading many tickets | Forge async events queue |
-| Work already connected to a change | Teamwork Graph, `jiraWorkItemHierarchy` |
+| Work already connected to a change | Teamwork Graph, `jiraWorkItemHierarchy`. If it cannot answer, Jira issue links are used and labelled as such |
 | Questions in chat | `rovo:agent` with three actions |
 | Same tools for other AI clients | `rovo:mcp` |
 | Stored readings and decisions | Forge KVS |
