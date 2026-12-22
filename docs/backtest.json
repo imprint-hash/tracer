@@ -4,41 +4,42 @@
   "baselineDays": 90,
   "minCount": 6,
   "maxP": 0.002,
+  "steadyCount": 10,
   "priorCount": 1
  },
  "heldOut": {
   "defects": {
    "K3|brake_booster": {
     "caught": 200,
-    "rightCause": 196,
-    "baseCaught": 195,
-    "medianLead": 15,
-    "leadCases": 195
+    "rightCause": 194,
+    "baseCaught": 194,
+    "medianLead": 16,
+    "leadCases": 194
    },
    "E5|charging": {
-    "caught": 196,
-    "rightCause": 181,
-    "baseCaught": 192,
-    "medianLead": 24,
-    "leadCases": 188
+    "caught": 200,
+    "rightCause": 193,
+    "baseCaught": 197,
+    "medianLead": 29,
+    "leadCases": 197
    },
    "K1|door_seal": {
-    "caught": 10,
-    "rightCause": 3,
-    "baseCaught": 0,
-    "medianLead": null,
-    "leadCases": 0
+    "caught": 17,
+    "rightCause": 13,
+    "baseCaught": 1,
+    "medianLead": 20,
+    "leadCases": 1
    },
    "K1|exhaust": {
-    "caught": 184,
-    "rightCause": 180,
-    "baseCaught": 144,
+    "caught": 189,
+    "rightCause": 188,
+    "baseCaught": 141,
     "medianLead": 21,
     "leadCases": 141
    }
   },
-  "falseBusy": 30,
-  "falseQuiet": 30,
+  "falseBusy": 23,
+  "falseQuiet": 23,
   "baseFalseBusy": 1,
   "baseFalseQuiet": 1,
   "companies": 200

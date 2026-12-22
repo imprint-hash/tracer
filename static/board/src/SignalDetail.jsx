@@ -69,6 +69,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         </div>
         <dl>
           <div><dt>First flagged</dt><dd>{nice(s.raisedOn)}</dd></div>
+          <div><dt>Why</dt><dd>{s.trigger === 'steady' ? 'Slow build-up' : 'Sudden rise'}</dd></div>
           <div><dt>Decision</dt><dd>{DECISION[status]}</dd></div>
         </dl>
         {best && <p className="link">Shares a change: <Ticket id={best.change.key} /> {best.change.title}, {nice(best.change.effective)}</p>}
@@ -113,6 +114,18 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         </div>
         {s.link.ruledOut.length > 0 && <details><summary>Changes ruled out ({s.link.ruledOut.length})</summary><ul>{s.link.ruledOut.map((c) => <li key={c.change.key}><Ticket id={c.change.key} /> {c.change.title}. {c.sameComponent ? `Only ${c.hits} of ${c.total} cars exposed, or no more than usual.` : 'Different part.'}</li>)}</ul></details>}
       </section>
+
+      {s.next.length > 0 && <section>
+        <h3>Who is next? <From who="code" /></h3>
+        <p>{best.change.key} also went into {s.next.map((n) => n.model).join(' and ')}. Check these cars before more drivers are affected.</p>
+        <ul className="next">{s.next.map((n) => (
+          <li key={n.model} className={n.samePart ? 'early' : ''}>
+            <b>{n.model}</b>
+            <p>{n.samePart ? `${plural(n.samePart, 'complaint')} about the same part already.` : 'No complaints about this part yet.'}</p>
+            <p className="muted">{n.seen ? `${plural(n.seen, 'car')} with this change in the complaints so far.` : 'No car with this change in the complaints so far.'} Quiet does not mean safe.</p>
+          </li>))}
+        </ul>
+      </section>}
 
       <section>
         <h3>What drivers said <From who="ai" /></h3>

@@ -75,6 +75,21 @@ export function linkSignal(signal, allComplaints, changes) {
   };
 }
 
+/**
+ * Who else got the suspected change? For every other model it went into, count the
+ * complaints about the same part from exposed cars. Zero is not an all-clear: we only
+ * see cars somebody complained about, not every car built.
+ */
+export function otherModels(signal, link, allComplaints) {
+  if (!link.best) return [];
+  const { change } = link.best;
+  return change.models.filter((m) => m !== signal.model).map((model) => {
+    const cars = allComplaints.filter((c) => c.model === model && c.reported <= signal.asOf && c.reported >= change.effective && exposed(c, change));
+    const same = cars.filter((c) => c.component === signal.component);
+    return { model, samePart: same.length, seen: cars.length, tickets: same.map((c) => c.id) };
+  }).sort((a, b) => b.samePart - a.samePart || a.model.localeCompare(b.model));
+}
+
 const rank = (c) => ({ strong: 2, possible: 1, none: 0 })[c.strength];
 const pct = (x) => `${Math.round(x * 100)}%`;
 

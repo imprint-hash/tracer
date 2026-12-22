@@ -50,7 +50,7 @@ export function Proof({ complaints }) {
         <p>Settings were chosen on 100 other companies. One in ten complaints was filed under a random part, to stand in for reading mistakes.</p>
         <div className="scroll"><table>
           <thead><tr><th>Problem</th><th>Flagged</th><th>Right explanation</th><th>Monthly review</th><th>Typical head start</th></tr></thead>
-          <tbody>{Object.entries(h.defects).map(([k, d]) => <tr key={k}><td>{TRUTH[k].label}</td><td>{share(d.caught, h.companies)}</td><td>{d.rightCause}</td><td>{d.baseCaught}</td><td>{d.medianLead == null ? 'None' : `${d.medianLead} days`}</td></tr>)}</tbody>
+          <tbody>{Object.entries(h.defects).map(([k, d]) => <tr key={k}><td>{TRUTH[k].label}</td><td>{share(d.caught, h.companies)}</td><td>{d.rightCause}</td><td>{d.baseCaught}</td><td>{d.leadCases < 10 ? 'Too few to say' : `${d.medianLead} days`}</td></tr>)}</tbody>
         </table></div>
         <ul>
           <li>Slow problems are mostly missed. The faint door leak was flagged in only {h.defects['K1|door_seal'].caught} of {h.companies}.</li>
@@ -61,12 +61,13 @@ export function Proof({ complaints }) {
         <h3>{real.cases.length} real recalls <From who="code" /></h3>
         <p>We ran the same detector, unchanged, on complaints owners sent to the US safety agency NHTSA, looking at the two years before each recall. The recalls and rules were fixed before we saw any complaints.</p>
         <div className="scroll"><table>
-          <thead><tr><th>Vehicle</th><th>Part</th><th>Recall filed</th><th>Tracer flagged it</th><th>Monthly review</th></tr></thead>
-          <tbody>{real.cases.map((c) => <tr key={c.recall}><td className="vehicle">{c.vehicle}</td><td className="vehicle">{c.component.toLowerCase()}</td><td>{nice(c.filed)} {c.filed.slice(0, 4)}</td><td>{c.lead ? `${c.lead} days before` : 'Missed'}</td><td>{c.reviewLead ? `${c.reviewLead} days before` : 'Missed'}</td></tr>)}</tbody>
+          <thead><tr><th>Vehicle</th><th>Part</th><th>Recall filed</th><th>Tracer, as tested</th><th>Monthly review</th><th>Tracer now</th></tr></thead>
+          <tbody>{real.cases.map((c) => <tr key={c.recall}><td className="vehicle">{c.vehicle}</td><td className="vehicle">{c.component.toLowerCase()}</td><td>{nice(c.filed)} {c.filed.slice(0, 4)}</td><td>{c.lead ? `${c.lead} days before` : 'Missed'}</td><td>{c.reviewLead ? `${c.reviewLead} days before` : 'Missed'}</td><td>{c.bothLead ? `${c.bothLead} days before` : 'Missed'}</td></tr>)}</tbody>
         </table></div>
         <ul>
           <li>Tracer flagged {real.cases.filter((c) => c.lead).length} of {real.cases.length} recalled parts before the recall. Parts that were not recalled were flagged {real.control.flagged} times out of {real.control.groups}.</li>
-          <li>The monthly review found {real.cases.filter((c) => c.reviewLead).length}, and flagged {real.control.review} of the others. Where both found the problem, Tracer was earlier every time. It missed two that built up slowly.</li>
+          <li>After seeing this we added the monthly rule to Tracer as a backup. With it, {real.cases.filter((c) => c.bothLead).length} of {real.cases.length} are flagged, and {real.control.both} of {real.control.groups} other parts. That is a fix made after the test, not a fresh result.</li>
+          <li>On its own, the monthly review found {real.cases.filter((c) => c.reviewLead).length}, and flagged {real.control.review} of the others. Where both found the problem, Tracer was earlier every time. It missed two that built up slowly.</li>
           <li>For some of these, complaints rose after news coverage or an open investigation. A flag does not mean the maker could have known the cause.</li>
           <li>This tests spotting only. Car makers do not publish their engineering changes, so linking has only been tested on made-up companies.</li>
         </ul>

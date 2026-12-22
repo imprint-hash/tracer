@@ -19,7 +19,7 @@ export function eightD(s) {
       h('D2 Problem'), ul(quotes),
       h('Evidence for a possible link'), ul(s.link.evidence.for.length ? s.link.evidence.for : ['None found yet.']),
       h('Evidence against'), ul(s.link.evidence.against),
-      h('D3 Containment'), p('To be decided by the team.'),
+      h('D3 Containment'), p(s.next.length ? `To be decided by the team. ${b.change.key} also went into ${s.next.map((n) => n.model).join(', ')}, so check those cars too.` : 'To be decided by the team.'),
       h('D4 Root cause'), p(b ? `Not confirmed. Start with ${b.change.key}: ${b.change.title}.` : 'Not confirmed. No matching engineering change was found.'),
       h('D5 to D8'), p('Corrective action, validation, prevention and closure: to be completed.'),
     ],

@@ -8,7 +8,7 @@ export const END = '2026-12-18';
 const BUILD_START = '2026-02-01';
 
 export const CHANGES = [
-  { ref: 'booster-lot', kind: 'supplier', component: 'brake_booster', models: ['K3'], effective: '2026-10-12', title: 'Brake booster: switch to supplier lot BB-2210' },
+  { ref: 'booster-lot', kind: 'supplier', component: 'brake_booster', models: ['K3', 'K1'], effective: '2026-10-12', title: 'Brake booster: switch to supplier lot BB-2210' },
   { ref: 'ota-42', kind: 'software', component: 'charging', models: ['E5'], effective: '2026-09-08', version: '4.2', title: 'Software 4.2: new charging schedule logic' },
   { ref: 'door-seal', kind: 'design', component: 'door_seal', models: ['K1'], effective: '2026-08-17', title: 'Rear door seal: thinner profile' },
   { ref: 'seat-fabric', kind: 'design', component: 'paint_trim', models: ['K3'], effective: '2026-10-05', title: 'Seat fabric and door trim colours for winter range' },

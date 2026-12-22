@@ -7,8 +7,9 @@ Car makers already have the warning signs. They sit in complaints spread across 
 ## What it does
 
 - **Reads** each complaint, in any language, and sorts it by part. A language model does this and nothing else.
-- **Counts** complaints per part and model, and flags a group when it is well above its own recent history.
+- **Counts** complaints per part and model, and flags a group when it jumps above its own recent history, or keeps building up over a month.
 - **Compares** the flagged cars with other complaints about the same model. If far more of them were built after a supplier change, or run a new software version, it shows that change as a *possible link*.
+- **Shows who is next.** It lists the other models that got the same change, so those cars can be checked before more drivers complain.
 - **Argues both sides.** Every signal lists evidence for and against, and the changes that were ruled out. If the cars mostly had body repairs before, it says so instead of blaming a change.
 - **Leaves the decision to people.** Open an 8D investigation, watch, dismiss with a reason, or ask the supplier.
 
@@ -45,17 +46,17 @@ We made up a car company, Halden Motors, so we know what was really wrong. Setti
 
 | Problem | Flagged | Right explanation | Typical head start on a monthly review |
 | --- | --- | --- | --- |
-| Soft brake pedal (supplier lot) | 200 of 200 | 196 | 15 days |
-| Charging stops early (software) | 196 of 200 | 181 | 24 days |
-| Exhaust smell after rear repairs | 184 of 200 | 180 | 21 days |
-| Rear door leak (slow and faint) | 10 of 200 | 3 | none |
+| Soft brake pedal (supplier lot) | 200 of 200 | 194 | 16 days |
+| Charging stops early (software) | 200 of 200 | 193 | 29 days |
+| Exhaust smell after rear repairs | 189 of 200 | 188 | 21 days |
+| Rear door leak (slow and faint) | 17 of 200 | 13 | too few to say |
 
 The monthly review is a simple rule: open a case when one part on one model gets 10 complaints in a calendar month. Head start only counts cases both methods found.
 
 Limits you should know:
 
 - Slow, faint problems are mostly missed.
-- Tracer raises more false alarms than the monthly review: 30 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every three years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
+- Tracer raises more false alarms than the monthly review: 23 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every four years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
 - Linking to engineering changes has only been tested on simulated companies, because car makers do not publish their changes.
 - The Rovo agent and MCP server are built and deployed, but not yet tested in a live chat, because our test site does not have Rovo.
 
@@ -63,9 +64,9 @@ Limits you should know:
 
 We also ran the same detector, unchanged, on complaints owners sent to NHTSA, over the two years before eleven real recalls. The cases and rules were [committed before](docs/recall-test.md) any complaint was downloaded.
 
-- Tracer flagged 6 of the 11 recalled parts before the recall was filed. Parts on the same vehicles that were not recalled were flagged 11 times out of 179.
+- As it was then, Tracer flagged 6 of the 11 recalled parts before the recall was filed. Parts on the same vehicles that were not recalled were flagged 11 times out of 179.
 - The monthly review found 7 of 11, and flagged 3 of the 179. In the 5 cases both found, Tracer was earlier every time, by 4 to 31 days (median 21).
-- Tracer missed two slow-building engine problems that the monthly review found. It is meant to run next to a monthly review, not replace it.
+- Tracer missed two slow-building engine problems that the monthly review found. **After seeing that, we added the monthly rule to Tracer as a backup.** With it, 8 of the 11 are flagged and still 11 of the 179. That is a fix made after the test, not a fresh result. The simulated table above is a fresh one: 200 companies we had not used before.
 - We picked well-known recalls. For some, complaints rose after news coverage or an open investigation.
 
 Run them yourself: `npm run backtest` and `node scripts/recalls.js`.

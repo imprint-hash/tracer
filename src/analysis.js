@@ -1,5 +1,5 @@
 import { detect, replay } from './engine/detect.js';
-import { linkSignal } from './engine/link.js';
+import { linkSignal, otherModels } from './engine/link.js';
 import { dayOf, isoOf } from './engine/stats.js';
 import { partName } from './parts.js';
 
@@ -27,6 +27,7 @@ export function board(complaints, changes, asOf, allRaised) {
       languages: [...new Set(mine.map((c) => c.language))].sort(),
       lastWeek: mine.filter((c) => dayOf(c.reported) > dayOf(asOf) - 7).length,
       link,
+      next: otherModels(signal, link, seen),
     };
   }).sort((a, b) => order(a) - order(b) || b.lastWeek - a.lastWeek || b.count - a.count);
 }
@@ -53,6 +54,7 @@ export function forAgent(s, decision) {
     languages: s.languages,
     verdict: s.link.verdict,
     possibleLink: b ? { change: b.change.key, title: b.change.title, strength: b.strength } : null,
+    otherModelsWithSameChange: s.next.map((n) => ({ model: n.model, complaintsAboutSamePart: n.samePart, exposedCarsSeen: n.seen })),
     decision: decision?.status || 'open',
     investigation: decision?.issueKey || null,
   };

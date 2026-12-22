@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { poissonTail, binomialTail } from '../src/engine/stats.js';
 import { detect, replay } from '../src/engine/detect.js';
-import { linkSignal, compareVersions } from '../src/engine/link.js';
+import { linkSignal, compareVersions, otherModels } from '../src/engine/link.js';
 import { makeCompany, CHANGES, START, END } from '../src/demo/company.js';
 
 const changes = CHANGES.map((c, i) => ({ ...c, key: `ENG-${i + 1}` }));
@@ -50,4 +50,20 @@ test('every signal states that timing is not proof', () => {
   for (const s of found.values()) {
     assert.ok(linkSignal(s, all, changes).evidence.against.some((e) => e.includes('cannot prove')));
   }
+});
+
+test('a slow problem is raised by the month-end backup, and says so', () => {
+  const slow = Array.from({ length: 60 }, (_, i) => ({ id: `S${i}`, model: 'X', component: 'steering', language: 'en', reported: new Date(Date.UTC(2026, 0, 1) + i * 3 * 864e5).toISOString().slice(0, 10) }));
+  assert.equal(replay(slow, '2026-04-10', '2026-06-29', { steadyCount: Infinity }).size, 0);
+  const s = replay(slow, '2026-04-10', '2026-06-29').get('X|steering');
+  assert.equal(s.trigger, 'steady');
+  assert.equal(s.asOf, '2026-04-30');
+});
+
+test('other models that got the same change are listed, without the flagged one', () => {
+  const s = found.get('K3|brake_booster');
+  const next = otherModels(s, linkSignal(s, all, changes), all);
+  assert.deepEqual(next.map((n) => n.model), ['K1']);
+  const none = found.get('K1|exhaust');
+  assert.deepEqual(otherModels(none, linkSignal(none, all, changes), all), []);
 });

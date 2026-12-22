@@ -49,26 +49,28 @@ const data = new Map(await Promise.all([...vehicles].map(async ([name, v]) => {
 })));
 
 const cases = [];
-let control = 0; let controlFlagged = 0; let controlReview = 0;
+let control = 0; let controlFlagged = 0; let controlReview = 0; let controlBoth = 0;
 for (const [make, model, year, component, id] of CASES) {
   const name = `${make} ${model} ${year}`;
   const { complaints, recalls } = data.get(name);
   const date = recalls.find((r) => r.id === id).date;
   const from = isoOf(dayOf(date) - WINDOW); const to = isoOf(dayOf(date) - 1);
-  const flags = replay(complaints, from, to);
+  const flags = replay(complaints, from, to, { steadyCount: Infinity }); // the detector as it was when the rules were written
+  const both = replay(complaints, from, to);
   const review = monthlyReview(complaints, from, to);
   const lead = (iso) => (iso ? dayOf(date) - dayOf(iso) : null);
   const key = `${name}|${component}`;
   cases.push({ vehicle: name, component, recall: id, filed: date,
     complaintsBefore: complaints.filter((c) => c.component === component && c.reported >= from && c.reported <= to).length,
-    flagged: flags.get(key)?.asOf || null, lead: lead(flags.get(key)?.asOf), reviewLead: lead(review.get(key)) });
+    flagged: flags.get(key)?.asOf || null, lead: lead(flags.get(key)?.asOf), reviewLead: lead(review.get(key)), bothLead: lead(both.get(key)?.asOf) });
   for (const other of new Set(complaints.filter((c) => c.reported >= from && c.reported <= to).map((c) => c.component))) {
     if (other === component || recalls.some((r) => r.component === other && Math.abs(dayOf(r.date) - dayOf(date)) <= WINDOW)) continue;
     control++;
     if (flags.has(`${name}|${other}`)) controlFlagged++;
     if (review.has(`${name}|${other}`)) controlReview++;
+    if (both.has(`${name}|${other}`)) controlBoth++;
   }
 }
-const out = { ran: new Date().toISOString().slice(0, 10), cases, control: { groups: control, flagged: controlFlagged, review: controlReview } };
+const out = { ran: new Date().toISOString().slice(0, 10), cases, control: { groups: control, flagged: controlFlagged, review: controlReview, both: controlBoth } };
 console.table(cases); console.log(out.control);
 writeFileSync(new URL('../docs/recall-test.json', import.meta.url), `${JSON.stringify(out, null, 1)}\n`);
