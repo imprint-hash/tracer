@@ -53,7 +53,7 @@ export function Proof({ complaints }) {
         </table></div>
         <ul>
           <li>Slow problems are mostly missed. The faint door leak was flagged in only {h.defects['K1|door_seal'].caught} of {h.companies}.</li>
-          <li>{h.falseQuiet} false alarms across {h.companies} companies with nothing wrong, over {Math.round((dayOf(END) - dayOf(START)) / 30)} months each. The monthly review raised {h.baseFalseQuiet}. Tracer is earlier, and pays for it with more false alarms.</li>
+          <li>About one false alarm every {Math.round((h.companies * (dayOf(END) - dayOf(START))) / 365 / h.falseQuiet)} years for a company this size. That is {h.falseQuiet} across {h.companies} companies with nothing wrong, against {h.baseFalseQuiet} for the monthly review. Tracer is earlier, and pays for it here.</li>
           <li>All of this is simulated. It has not been tried on a real manufacturer’s complaints.</li>
         </ul>
       </section>

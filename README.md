@@ -55,7 +55,7 @@ The monthly review is a simple rule: open a case when one part on one model gets
 Limits you should know:
 
 - Slow, faint problems are mostly missed.
-- Across 200 companies with nothing wrong, Tracer raised 30 false alarms in about six months each. The monthly review raised 1.
+- Tracer raises more false alarms than the monthly review: 30 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every three years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
 - Everything here is simulated. Tracer has not been tried on a real manufacturer's complaints.
 - The Rovo agent and MCP server are built and deployed, but not yet tested in a live chat, because our test site does not have Rovo.
 
