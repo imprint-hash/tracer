@@ -8,6 +8,11 @@ import backtest from '../../../docs/backtest.json';
 import real from '../../../docs/recall-test.json';
 import { From, nice, plural } from './ui.jsx';
 
+// Kinds of car, not brands: the full list with names and recall numbers is in docs/recall-test.md.
+const KIND = [[/civic|corolla|cobalt|focus|elantra|sentra|cruze|prius|forte/, 'Compact car'], [/malibu|camry|accord|altima|sonata|fusion|optima|model 3|impala|k5/, 'Mid-size car'],
+  [/f-?150|silverado|ram|tundra|tacoma|ranger|colorado|sierra/, 'Pickup'], [/odyssey|sienna|pacifica/, 'Minivan'], [/bolt|leaf|model s/, 'Electric car']];
+const kindOf = (vehicle) => `${KIND.find(([re]) => re.test(vehicle))?.[1] || 'SUV'}, ${vehicle.slice(-4)}`;
+
 const id = (c) => [c.model, c.built, c.reported, c.mileage, c.text].join('|');
 
 export function Proof({ complaints }) {
@@ -62,7 +67,7 @@ export function Proof({ complaints }) {
         <p>We ran the same detector, unchanged, on complaints owners sent to the US safety agency NHTSA, looking at the two years before each recall. The recalls and rules were fixed before we saw any complaints.</p>
         <div className="scroll"><table>
           <thead><tr><th>Vehicle</th><th>Part</th><th>Recall filed</th><th>Tracer, as tested</th><th>Monthly review</th><th>Tracer now</th></tr></thead>
-          <tbody>{real.cases.map((c) => <tr key={c.recall}><td className="vehicle">{c.vehicle}</td><td className="vehicle">{c.component.toLowerCase()}</td><td>{nice(c.filed)} {c.filed.slice(0, 4)}</td><td>{c.lead ? `${c.lead} days before` : 'Missed'}</td><td>{c.reviewLead ? `${c.reviewLead} days before` : 'Missed'}</td><td>{c.bothLead ? `${c.bothLead} days before` : 'Missed'}</td></tr>)}</tbody>
+          <tbody>{real.cases.map((c) => <tr key={c.recall}><td>{kindOf(c.vehicle)}</td><td className="vehicle">{c.component.toLowerCase()}</td><td>{nice(c.filed)} {c.filed.slice(0, 4)}</td><td>{c.lead ? `${c.lead} days before` : 'Missed'}</td><td>{c.reviewLead ? `${c.reviewLead} days before` : 'Missed'}</td><td>{c.bothLead ? `${c.bothLead} days before` : 'Missed'}</td></tr>)}</tbody>
         </table></div>
         <ul>
           <li>Tracer flagged {real.cases.filter((c) => c.lead).length} of {real.cases.length} recalled parts before the recall. Parts that were not recalled were flagged {real.control.flagged} times out of {real.control.groups}.</li>

@@ -16,6 +16,23 @@ You need a Jira site where you are an admin. All data is made up.
 9. **Ask Rovo** (if your site has Rovo): "What needs my attention today?"
 10. **Open Proof** for the tests, including what Tracer misses.
 
+## Test it with your own ticket
+
+Tracer is not tied to the demo. Create a ticket in the complaints project with any wording, in any language, and these lines in the description:
+
+```
+The brake pedal goes hard when I slow down.
+Model: K3
+Built: 2026-11-20
+Reported: 2026-12-18
+```
+
+Tracer reads new tickets by itself. Refresh the board after a minute and the brake count goes up by one. On a project that already has tickets like this, click **Read my tickets** in place of the demo.
+
+An engineering change is a ticket with the label `engineering-change` and the lines `Part`, `Models`, `Effective` and `Kind`. Open any demo ticket in the changes project to see one.
+
+## Good to know
+
 Counts can differ slightly if the language model reads a complaint differently.
 
 To clean up, delete the tickets labelled `tracer-demo`.
