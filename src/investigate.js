@@ -43,10 +43,12 @@ async function tellPeople(s, issueKey) {
   ]);
   let owner = pickOwner(change, me);
   const assign = (who) => call(user(), route`/rest/api/3/issue/${issueKey}/assignee`, 'PUT', { accountId: who.accountId });
-  try { if (owner) await assign(owner); } catch {
+  try { if (owner) await assign(owner); } catch (e) {
+    console.warn(`Could not assign ${issueKey} to the change owner: ${e.message}`);
     // The change owner may not be assignable in this project. The person who opened it usually is.
-    owner = me && owner.accountId !== me.accountId ? await assign(me).then(() => me, () => null) : null;
+    owner = me && owner.accountId !== me.accountId ? await assign(me).then(() => me, (err) => { console.warn(`Could not assign ${issueKey} to its reporter: ${err.message}`); return null; }) : null;
   }
+  console.log(`Owner of ${issueKey}: ${owner ? 'set' : 'none'}`);
   let told = false;
   if (changeKey) {
     const intro = owner ? [{ type: 'mention', attrs: { id: owner.accountId, text: `@${owner.displayName}` } }, { type: 'text', text: ' ' }] : [];
