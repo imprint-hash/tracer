@@ -65,14 +65,19 @@ export async function ticketType(as, projectKey, wanted) {
 
 const RELATED = `query Tracer_related($id: ID!) {
   jiraWorkItemHierarchy(id: $id, kinds: [LINKED, PARENT, CHILD, BLOCKS, BLOCKED_BY], first: 25) {
-    edges { node { __typename ... on JiraWorkItem { id title status { name } } } }
+    edges { node { __typename ... on JiraWorkItem { id } } }
   }
 }`;
 
 /** Work already connected to a change, from the Teamwork Graph, as the person looking. */
 export async function relatedWork(cloudId, issueId) {
   const response = await user().requestTeamworkGraph(RELATED, { id: `ari:cloud:jira:${cloudId}:issue/${issueId}` });
-  return readRelated(response);
+  const ids = await readRelated(response);
+  console.log(`Teamwork Graph: ${ids.length} connected to ${issueId}`);
+  if (!ids.length) return [];
+  // The graph says what is connected; Jira gives the names, and only for tickets this person can open.
+  const issues = await search(user(), `id in (${ids.join(',')}) ORDER BY key`, ['summary', 'status']);
+  return issues.map((i) => ({ key: i.key, title: i.fields.summary, status: i.fields.status?.name || '' }));
 }
 
 /** The backend call returns a raw response, so the body has to be unpacked. A failure must never look like "nothing linked". */
@@ -84,6 +89,6 @@ export async function readRelated(response) {
     console.error('Teamwork Graph:', why);
     throw new Error(`Teamwork Graph: ${why}`);
   }
-  return (body.data.jiraWorkItemHierarchy.edges || []).map((e) => e.node).filter((n) => n?.title)
-    .map((n) => ({ id: n.id, title: n.title, status: n.status?.name || '' }));
+  const ids = (body.data.jiraWorkItemHierarchy.edges || []).map((e) => /:issue\/(\d+)$/.exec(e.node?.id || '')?.[1]);
+  return [...new Set(ids.filter(Boolean))];
 }

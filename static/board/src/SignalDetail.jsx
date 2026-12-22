@@ -144,7 +144,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         {related === 'loading' && <p className="muted">Looking up connected work…</p>}
         {related === 'failed' && <p className="muted">Connected work could not be loaded.</p>}
         {Array.isArray(related) && !related.length && <p className="muted">Nothing is linked to this change yet.</p>}
-        {Array.isArray(related) && related.length > 0 && <ul className="plainlist">{related.map((n) => <li key={n.id}>{n.title}{n.status && <span className="muted">, {n.status}</span>}</li>)}</ul>}
+        {Array.isArray(related) && related.length > 0 && <ul className="plainlist">{related.map((n) => <li key={n.key}><Ticket id={n.key} /> {n.title}{n.status && <span className="muted">, {n.status}</span>}</li>)}</ul>}
       </section>}
     </article>
   );

@@ -5,9 +5,8 @@ import { readRelated } from '../src/jira.js';
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
 
 test('linked work is read out of the raw response', async () => {
-  const node = { __typename: 'JiraWorkItem', id: 'a', title: 'Investigate brake booster', status: { name: 'To Do' } };
-  assert.deepEqual(await readRelated(reply({ data: { jiraWorkItemHierarchy: { edges: [{ node }] } } })),
-    [{ id: 'a', title: 'Investigate brake booster', status: 'To Do' }]);
+  const node = { __typename: 'JiraWorkItem', id: 'ari:cloud:jira:site-1:issue/10042' };
+  assert.deepEqual(await readRelated(reply({ data: { jiraWorkItemHierarchy: { edges: [{ node }, { node }, { node: null }] } } })), ['10042']);
   assert.deepEqual(await readRelated(reply({ data: { jiraWorkItemHierarchy: { edges: [] } } })), []);
 });
 
