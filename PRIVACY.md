@@ -15,5 +15,8 @@ Complaint text is sent to the language model that Atlassian provides through For
 **What it writes in Jira**
 Only when someone asks: an investigation ticket, its links and owner, comments on an engineering change, and the demo tickets.
 
+**Logs**
+Tracer writes short technical logs so faults can be fixed: counts, ticket keys and error messages from Jira or the language model. It does not log complaint text on purpose, but an error message could repeat part of a request. A site admin can turn off our access to these logs in Atlassian Administration.
+
 **Questions**
 Open an issue at https://github.com/imprint-hash/tracer/issues. Please do not post customer details there.
