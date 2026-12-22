@@ -1,0 +1,120 @@
+{
+ "ran": "2026-12-22",
+ "cases": [
+  {
+   "vehicle": "honda civic 2022",
+   "component": "STEERING",
+   "recall": "24V744000",
+   "filed": "2024-10-04",
+   "complaintsBefore": 659,
+   "flagged": "2022-11-30",
+   "lead": 674,
+   "reviewLead": 643
+  },
+  {
+   "vehicle": "jeep grand cherokee 2015",
+   "component": "POWER TRAIN",
+   "recall": "16V240000",
+   "filed": "2016-04-25",
+   "complaintsBefore": 94,
+   "flagged": "2016-02-08",
+   "lead": 77,
+   "reviewLead": 56
+  },
+  {
+   "vehicle": "toyota prius 2010",
+   "component": "SERVICE BRAKES",
+   "recall": "10V039000",
+   "filed": "2010-02-09",
+   "complaintsBefore": 1003,
+   "flagged": "2009-12-27",
+   "lead": 44,
+   "reviewLead": 40
+  },
+  {
+   "vehicle": "chevrolet cobalt 2007",
+   "component": "STEERING",
+   "recall": "10V073000",
+   "filed": "2010-03-03",
+   "complaintsBefore": 305,
+   "flagged": "2009-08-06",
+   "lead": 209,
+   "reviewLead": 184
+  },
+  {
+   "vehicle": "chevrolet cobalt 2007",
+   "component": "ELECTRICAL SYSTEM",
+   "recall": "14V047000",
+   "filed": "2014-02-10",
+   "complaintsBefore": 37,
+   "flagged": null,
+   "lead": null,
+   "reviewLead": null
+  },
+  {
+   "vehicle": "kia telluride 2020",
+   "component": "EXTERIOR LIGHTING",
+   "recall": "24V148000",
+   "filed": "2024-02-27",
+   "complaintsBefore": 130,
+   "flagged": "2023-02-09",
+   "lead": 383,
+   "reviewLead": 364
+  },
+  {
+   "vehicle": "honda odyssey 2018",
+   "component": "LATCHES/LOCKS/LINKAGES",
+   "recall": "18V795000",
+   "filed": "2018-11-09",
+   "complaintsBefore": 2,
+   "flagged": null,
+   "lead": null,
+   "reviewLead": null
+  },
+  {
+   "vehicle": "chevrolet bolt ev 2019",
+   "component": "ELECTRICAL SYSTEM",
+   "recall": "20V701000",
+   "filed": "2020-11-13",
+   "complaintsBefore": 11,
+   "flagged": null,
+   "lead": null,
+   "reviewLead": null
+  },
+  {
+   "vehicle": "hyundai sonata 2011",
+   "component": "ENGINE",
+   "recall": "15V568000",
+   "filed": "2015-09-10",
+   "complaintsBefore": 105,
+   "flagged": null,
+   "lead": null,
+   "reviewLead": 133
+  },
+  {
+   "vehicle": "ford escape 2013",
+   "component": "ENGINE",
+   "recall": "13V583000",
+   "filed": "2013-11-25",
+   "complaintsBefore": 59,
+   "flagged": null,
+   "lead": null,
+   "reviewLead": 86
+  },
+  {
+   "vehicle": "ford explorer 2020",
+   "component": "POWER TRAIN",
+   "recall": "20V693000",
+   "filed": "2020-11-10",
+   "complaintsBefore": 33,
+   "flagged": "2020-02-23",
+   "lead": 261,
+   "reviewLead": null
+  }
+ ],
+ "control": {
+  "groups": 179,
+  "flagged": 11,
+  "review": 3
+ }
+}

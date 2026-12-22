@@ -35,8 +35,8 @@ export async function allCases() {
   return Object.fromEntries(page.results.map((r) => [r.value.signalId, r.value]));
 }
 
-const DEFAULT_CONFIG = { complaints: 'FC', changes: 'ENG' };
-export const getConfig = async () => ({ ...DEFAULT_CONFIG, ...(await kvs.get('config')) });
+/** Null until someone has set Tracer up on this site. */
+export const getConfig = async () => (await kvs.get('config')) || null;
 export const setConfig = (config) => kvs.set('config', config);
 
 export const getJob = async () => (await kvs.get('job')) || null;

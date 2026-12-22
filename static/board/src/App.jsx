@@ -69,7 +69,8 @@ export function App() {
 
       {tab === 'Signals' && !complaints.length && (
         <section className="empty"><h2>No complaints yet</h2><p>{BUSY.includes(state) ? jobText(data.job) : 'Load the demo company, or read the tickets already in this project.'}</p>
-          {data.admin && !BUSY.includes(state) && <div className="actions"><button className="primary" onClick={() => start('load')}>Load demo company</button><button onClick={() => start('scan')}>Read my tickets</button></div>}
+          {data.admin && !BUSY.includes(state) && !data.config.changes && <><p>First tell Tracer which project holds your engineering changes.</p><button className="primary" onClick={() => setTab('Setup')}>Open setup</button></>}
+          {data.admin && !BUSY.includes(state) && data.config.changes && <div className="actions"><button className="primary" onClick={() => start('load')}>Load demo company</button><button onClick={() => start('scan')}>Read my tickets</button></div>}
         </section>
       )}
 

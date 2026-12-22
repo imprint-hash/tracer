@@ -90,6 +90,7 @@ summary { cursor: pointer; font-weight: 600; } details ul { margin-top: 8px; }
 .proof p, .proof li { max-width: 75ch; } .setup label { display: grid; gap: 4px; max-width: 320px; } .setup form button { justify-self: start; }
 table { border-collapse: collapse; width: 100%; min-width: 620px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); } th { color: var(--ink-2); font-weight: 600; font-size: 14px; }
+.vehicle::first-letter { text-transform: uppercase; }
 .score { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 32px; }
 .empty { padding: 72px 24px; display: grid; gap: 14px; justify-items: start; }
 

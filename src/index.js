@@ -11,23 +11,36 @@ export { worker, onIssueCreated } from './worker.js';
 const CANNOT_SEE = 'You need access to the complaints project to use Tracer.';
 const NOT_ADMIN = 'Only an admin of the complaints project can do this.';
 
-async function canSee() {
-  const config = await getConfig();
+/**
+ * Before setup, Tracer works from the project it was opened in, so a new site is
+ * never locked out. ENG is only a suggestion, and only if this person can see it.
+ */
+async function currentConfig(context) {
+  const saved = await getConfig();
+  if (saved) return saved;
+  const here = context?.extension?.project?.key;
+  if (!here) throw new Error('Tracer is not set up yet. Open it in your complaints project first.');
+  const eng = await allowed('ENG', 'BROWSE_PROJECTS').catch(() => false);
+  return { complaints: here, changes: eng && here !== 'ENG' ? 'ENG' : '' };
+}
+
+async function canSee(context) {
+  const config = await currentConfig(context);
   await requirePermission(config.complaints, 'BROWSE_PROJECTS', CANNOT_SEE);
   return config;
 }
 
 /** Everything needed to work out the board, limited to what this person may see. */
-async function facts(asOf) {
-  const config = await canSee();
-  const [complaints, changes] = await Promise.all([allReadings(), readChanges(config.changes)]);
+async function facts(asOf, context) {
+  const config = await canSee(context);
+  const [complaints, changes] = await Promise.all([allReadings(), config.changes ? readChanges(config.changes) : []]);
   const last = latestDate(complaints);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(asOf || '') && asOf < last ? asOf : last;
   return { config, complaints, changes, day };
 }
 
-async function findSignal(signalId, asOf) {
-  const f = await facts(asOf);
+async function findSignal(signalId, asOf, context) {
+  const f = await facts(asOf, context);
   const signals = board(f.complaints, f.changes, f.day);
   return { ...f, signals, signal: signals.find((s) => s.id === signalId) };
 }
@@ -37,21 +50,24 @@ const Resolver = resolverPackage.default ?? resolverPackage;
 const r = new Resolver();
 
 r.define('board', async ({ context }) => {
-  const { config, complaints, changes } = await facts();
+  const { config, complaints, changes } = await facts(null, context);
   const [cases, job, admin] = await Promise.all([allCases(), getJob(), allowed(config.complaints, 'ADMINISTER_PROJECTS').catch(() => false)]);
   return { config, complaints, changes, cases, job, admin, siteUrl: context.siteUrl };
 });
 
-r.define('job', async () => { await canSee(); return getJob(); });
+r.define('job', async ({ context }) => { await canSee(context); return getJob(); });
 
-r.define('start', async ({ payload }) => {
-  const config = await getConfig();
+r.define('start', async ({ payload, context }) => {
+  const config = await currentConfig(context);
   await requirePermission(config.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
   const step = payload.step === 'load' ? 'load' : 'scan';
+  if (!config.changes) throw new Error('Choose your engineering changes project in Setup first.');
+  if (step === 'load') await requirePermission(config.changes, 'ADMINISTER_PROJECTS', 'Loading the demo also needs admin access to the engineering changes project.');
   const job = await getJob();
   const busy = ['queued', 'loading', 'reading'].includes(job?.state) && Date.now() - Date.parse(job.at) < 10 * 60000;
   if (busy) return job;
   if (payload.fresh === true) await clearReadings();
+  await setConfig({ complaints: config.complaints, changes: config.changes });
   await setJob({ state: 'queued' });
   await queue.push({ body: { step } });
   return getJob();
@@ -60,15 +76,16 @@ r.define('start', async ({ payload }) => {
 r.define('configure', async ({ payload }) => {
   const next = { complaints: safeKey(payload.complaints), changes: safeKey(payload.changes) };
   const now = await getConfig();
-  await requirePermission(now.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
+  if (now) await requirePermission(now.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
   await requirePermission(next.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
-  if (next.complaints !== now.complaints) await clearReadings();
+  await requirePermission(next.changes, 'BROWSE_PROJECTS', `You cannot open the project ${next.changes}.`);
+  if (now && next.complaints !== now.complaints) await clearReadings();
   await setConfig(next);
   return next;
 });
 
 r.define('decide', async ({ payload, context }) => {
-  const config = await canSee();
+  const config = await canSee(context);
   await requirePermission(config.complaints, 'EDIT_ISSUES', 'You need edit access to the complaints project to decide on a signal.');
   if (!['open', 'watching', 'dismissed'].includes(payload.status)) throw new Error('Unknown decision.');
   const reason = String(payload.reason || '').trim().slice(0, 300);
@@ -82,13 +99,13 @@ r.define('decide', async ({ payload, context }) => {
 });
 
 r.define('investigate', async ({ payload, context }) => {
-  const { signal, config } = await findSignal(payload.signalId);
+  const { signal, config } = await findSignal(payload.signalId, null, context);
   if (!signal) throw new Error('That signal is no longer on the board.');
   return openInvestigation(signal, config, context.accountId);
 });
 
-r.define('askSupplier', async ({ payload }) => {
-  const { signal } = await findSignal(payload.signalId);
+r.define('askSupplier', async ({ payload, context }) => {
+  const { signal } = await findSignal(payload.signalId, null, context);
   const change = signal?.link.best?.change;
   if (!change) throw new Error('There is no linked change to comment on.');
   const text = String(payload.text || '').trim().slice(0, 3000);
@@ -100,8 +117,8 @@ r.define('askSupplier', async ({ payload }) => {
 });
 
 r.define('related', async ({ payload, context }) => {
-  await canSee();
-  const { changes } = await getConfig();
+  const { changes } = await canSee(context);
+  if (!changes) return [];
   const change = (await readChanges(changes)).find((c) => c.key === payload.changeKey);
   if (!change) return [];
   return relatedWork(context.cloudId, change.issueId);

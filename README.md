@@ -56,17 +56,26 @@ Limits you should know:
 
 - Slow, faint problems are mostly missed.
 - Tracer raises more false alarms than the monthly review: 30 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every three years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
-- Everything here is simulated. Tracer has not been tried on a real manufacturer's complaints.
+- Linking to engineering changes has only been tested on simulated companies, because car makers do not publish their changes.
 - The Rovo agent and MCP server are built and deployed, but not yet tested in a live chat, because our test site does not have Rovo.
 
-Run it yourself: `npm run backtest`.
+### Real recalls
+
+We also ran the same detector, unchanged, on complaints owners sent to NHTSA, over the two years before eleven real recalls. The cases and rules were [committed before](docs/recall-test.md) any complaint was downloaded.
+
+- Tracer flagged 6 of the 11 recalled parts before the recall was filed. Parts on the same vehicles that were not recalled were flagged 11 times out of 179.
+- The monthly review found 7 of 11, and flagged 3 of the 179. In the 5 cases both found, Tracer was earlier every time, by 4 to 31 days (median 21).
+- Tracer missed two slow-building engine problems that the monthly review found. It is meant to run next to a monthly review, not replace it.
+- We picked well-known recalls. For some, complaints rose after news coverage or an open investigation.
+
+Run them yourself: `npm run backtest` and `node scripts/recalls.js`.
 
 ## Try it
 
 You need a Jira site, one project for complaints (we used Jira Service Management) and one for engineering changes.
 
 1. Install the app and open **Tracer** in the complaints project.
-2. If your project keys are not `FC` and `ENG`, set them under **Setup**.
+2. Under **Setup**, enter the key of your engineering changes project (`ENG` is suggested if you have one).
 3. Choose **Load demo company**. It creates 309 complaints and 7 changes, all labelled `tracer-demo`, then reads them.
 4. Press **Play** to watch the signals appear day by day.
 

@@ -25,8 +25,8 @@ export function Setup({ data, onStart, onChanged }) {
     <div className="setup">
       <h2>Setup</h2>
       <section><h3>Complaints</h3><p role="status">{jobText(data.job)}</p>
-        <div className="actions"><button className="primary" disabled={busy} onClick={() => onStart('scan')}>Read new tickets</button><button disabled={busy} onClick={() => onStart('load')}>Load demo company</button></div>
-        <p className="muted">The demo adds 309 complaints to {data.config.complaints} and 7 changes to {data.config.changes}, labelled tracer-demo.</p>
+        <div className="actions"><button className="primary" disabled={busy || !data.config.changes} onClick={() => onStart('scan')}>Read new tickets</button><button disabled={busy || !data.config.changes} onClick={() => onStart('load')}>Load demo company</button></div>
+        <p className="muted">The demo adds 309 complaints to {data.config.complaints} and 7 changes to {data.config.changes || 'your changes project'}, labelled tracer-demo.</p>
       </section>
       <form onSubmit={save}><h3>Where to look</h3>
         <label>Complaints project key<input value={c.complaints} onChange={(e) => setC({ ...c, complaints: e.target.value.toUpperCase() })} /></label>

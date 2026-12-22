@@ -5,6 +5,7 @@ import { raisedOver } from '#core/analysis.js';
 import { dayOf } from '#core/engine/stats.js';
 import { partName } from '#core/parts.js';
 import backtest from '../../../docs/backtest.json';
+import real from '../../../docs/recall-test.json';
 import { From, nice, plural } from './ui.jsx';
 
 const id = (c) => [c.model, c.built, c.reported, c.mileage, c.text].join('|');
@@ -54,7 +55,20 @@ export function Proof({ complaints }) {
         <ul>
           <li>Slow problems are mostly missed. The faint door leak was flagged in only {h.defects['K1|door_seal'].caught} of {h.companies}.</li>
           <li>About one false alarm every {Math.round((h.companies * (dayOf(END) - dayOf(START))) / 365 / h.falseQuiet)} years for a company this size. That is {h.falseQuiet} across {h.companies} companies with nothing wrong, against {h.baseFalseQuiet} for the monthly review. Tracer is earlier, and pays for it here.</li>
-          <li>All of this is simulated. It has not been tried on a real manufacturer’s complaints.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>{real.cases.length} real recalls <From who="code" /></h3>
+        <p>We ran the same detector, unchanged, on complaints owners sent to the US safety agency NHTSA, looking at the two years before each recall. The recalls and rules were fixed before we saw any complaints.</p>
+        <div className="scroll"><table>
+          <thead><tr><th>Vehicle</th><th>Part</th><th>Recall filed</th><th>Tracer flagged it</th><th>Monthly review</th></tr></thead>
+          <tbody>{real.cases.map((c) => <tr key={c.recall}><td className="vehicle">{c.vehicle}</td><td className="vehicle">{c.component.toLowerCase()}</td><td>{nice(c.filed)} {c.filed.slice(0, 4)}</td><td>{c.lead ? `${c.lead} days before` : 'Missed'}</td><td>{c.reviewLead ? `${c.reviewLead} days before` : 'Missed'}</td></tr>)}</tbody>
+        </table></div>
+        <ul>
+          <li>Tracer flagged {real.cases.filter((c) => c.lead).length} of {real.cases.length} recalled parts before the recall. Parts that were not recalled were flagged {real.control.flagged} times out of {real.control.groups}.</li>
+          <li>The monthly review found {real.cases.filter((c) => c.reviewLead).length}, and flagged {real.control.review} of the others. Where both found the problem, Tracer was earlier every time. It missed two that built up slowly.</li>
+          <li>For some of these, complaints rose after news coverage or an open investigation. A flag does not mean the maker could have known the cause.</li>
+          <li>This tests spotting only. Car makers do not publish their engineering changes, so linking has only been tested on made-up companies.</li>
         </ul>
       </section>
     </div>

@@ -72,7 +72,7 @@ async function scan() {
 async function readOne(key) {
   const config = await getConfig();
   const issue = await call(app(), route`/rest/api/3/issue/${key}?fields=summary,description,created,project`);
-  if (issue.fields.project.key !== config.complaints) return;
+  if (issue.fields.project.key !== config?.complaints) return;
   const complaint = issueToComplaint(issue);
   if (!complaint) return;
   const { complaints } = await readComplaints([complaint]);
@@ -94,5 +94,5 @@ export async function worker(event) {
 export async function onIssueCreated(event) {
   const key = event.issue?.key || '';
   const config = await getConfig();
-  if (key.startsWith(`${config.complaints}-`)) await queue.push({ body: { step: 'one', key } });
+  if (config && key.startsWith(`${config.complaints}-`)) await queue.push({ body: { step: 'one', key } });
 }
