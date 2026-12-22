@@ -58,6 +58,7 @@ Limits you should know:
 - Slow, faint problems are mostly missed.
 - Tracer raises more false alarms than the monthly review: 23 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every four years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
 - Linking to engineering changes has only been tested on simulated companies, because car makers do not publish their changes.
+- An investigation is assigned to whoever is on the engineering change, or else to the person who opened it, and the change gets a comment. Jira does the notifying.
 - The Rovo agent has been tried live. The MCP server uses the same actions but has not been tried from an outside client.
 
 ### Real recalls

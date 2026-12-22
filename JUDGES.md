@@ -12,7 +12,7 @@ You need a Jira site where you are an admin. All data is made up.
    - 27 of 30 cars built since the supplier change on 12 October, against 0 of 38 other K3 complaints
    - the **Who is next?** tab naming the K1, which got the same part
 7. **Open Exhaust, K1.** Tracer points to earlier body repairs and blames no engineering change.
-8. **Click Open investigation** on the brake signal. An 8D ticket is created and linked.
+8. **Click Open investigation** on the brake signal. An 8D ticket is created, linked and assigned to a person, and the engineering change gets a comment about it.
 9. **Ask Rovo** (if your site has Rovo): "What needs my attention today?"
 10. **Open Proof** for the tests, including what Tracer misses.
 

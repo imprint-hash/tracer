@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { makeCompany, CHANGES } from '../src/demo/company.js';
 import { complaintToIssue, issueToComplaint, changeToIssue, issueToChange } from '../src/tickets.js';
 import { board, raisedOver, latestDate } from '../src/analysis.js';
-import { eightD } from '../src/investigate.js';
+import { eightD, pickOwner } from '../src/investigate.js';
 
 const wrap = (t, key) => ({ key, id: '1', fields: { ...t, created: '2026-12-21T00:00:00.000Z' } });
 
@@ -37,4 +37,13 @@ test('a reused replay gives the same board as working it out for that day', () =
   }
   const s = board(all, changes, latestDate(all))[0];
   assert.match(JSON.stringify(eightD(s)), /Not confirmed/);
+});
+
+test('an investigation goes to a person, never to an app', () => {
+  const person = (id) => ({ accountId: id, accountType: 'atlassian', active: true });
+  const app = { accountId: 'bot', accountType: 'app', active: true };
+  assert.equal(pickOwner({ assignee: person('a'), reporter: person('b') }, person('me')).accountId, 'a');
+  assert.equal(pickOwner({ assignee: null, reporter: app }, person('me')).accountId, 'me');
+  assert.equal(pickOwner({ assignee: { ...person('gone'), active: false } }, person('me')).accountId, 'me');
+  assert.equal(pickOwner(null, null), null);
 });

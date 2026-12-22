@@ -79,7 +79,7 @@ modules:
       name: Open an investigation
       function: actionInvestigate
       actionVerb: CREATE
-      description: Creates an 8D investigation ticket for one signal and links it to the suspected change and the complaints. Use only when the user asks for it.
+      description: Creates an 8D investigation ticket for one signal, links it to the suspected change and the complaints, assigns it, and comments on the change. Use only when the user asks for it.
       inputs:
         signalId:
           title: Signal ID

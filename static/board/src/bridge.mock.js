@@ -13,7 +13,7 @@ const handlers = {
   job: () => ({ state: 'reading', done: 120, total: 309 }),
   start: () => ({ state: 'queued' }),
   decide: (p) => (cases[p.signalId] = { ...p, at: new Date().toISOString() }),
-  investigate: (p) => { cases[p.signalId] = { status: 'investigating', issueKey: 'ENG-8', signalId: p.signalId }; return { issueKey: 'ENG-8', already: false, linked: 16, wanted: 16 }; },
+  investigate: (p) => { cases[p.signalId] = { status: 'investigating', issueKey: 'ENG-8', signalId: p.signalId }; return { issueKey: 'ENG-8', already: false, linked: 16, wanted: 16, owner: 'Sam Reyes', told: 'ENG-1' }; },
   askSupplier: () => ({ key: 'ENG-1' }),
   related: () => ({ source: 'graph', items: [{ key: 'ENG-8', title: '8D: Brake booster, K3, 12 complaints', status: 'To Do' }] }),
   configure: (p) => p,

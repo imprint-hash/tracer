@@ -81,7 +81,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
       <div className="actions">
         {decision?.issueKey ? <p>Investigation <Ticket id={decision.issueKey} /> is open.</p> : (
           <>
-            <button className="primary" disabled={busy || !latest} onClick={() => act('investigate', {}, (r) => (r.already ? `${r.issueKey} was already open.` : `Opened ${r.issueKey} and linked ${r.linked} of ${r.wanted} tickets.`))}>Open investigation</button>
+            <button className="primary" disabled={busy || !latest} onClick={() => act('investigate', {}, (r) => (r.already ? `${r.issueKey} was already open.` : `Opened ${r.issueKey} and linked ${r.linked} of ${r.wanted} tickets. ${r.owner ? `Assigned to ${r.owner}.` : 'Nobody is assigned yet.'}${r.told ? ` ${r.told} now has a comment about it.` : ''}`))}>Open investigation</button>
             <button disabled={busy || !latest} onClick={() => act('decide', { status: status === 'watching' ? 'open' : 'watching' }, () => (status === 'watching' ? 'No longer watching.' : 'Watching this signal.'))}>{status === 'watching' ? 'Stop watching' : 'Watch'}</button>
             <button disabled={busy || !latest} onClick={() => { setForm('dismiss'); setText(''); }}>Not a problem</button>
           </>
