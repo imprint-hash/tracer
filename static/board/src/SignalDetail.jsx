@@ -140,11 +140,11 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
       </section>
 
       {best && <section>
-        <h3>Already connected to {best.change.key} <From who="graph" /></h3>
+        <h3>Already connected to {best.change.key} {related?.items && <From who={related.source} />}</h3>
         {related === 'loading' && <p className="muted">Looking up connected work…</p>}
         {related === 'failed' && <p className="muted">Connected work could not be loaded.</p>}
-        {Array.isArray(related) && !related.length && <p className="muted">Nothing is linked to this change yet.</p>}
-        {Array.isArray(related) && related.length > 0 && <ul className="plainlist">{related.map((n) => <li key={n.key}><Ticket id={n.key} /> {n.title}{n.status && <span className="muted">, {n.status}</span>}</li>)}</ul>}
+        {related?.items?.length === 0 && <p className="muted">Nothing is linked to this change yet.</p>}
+        {related?.items?.length > 0 && <ul className="plainlist">{related.items.map((n) => <li key={n.key}><Ticket id={n.key} /> {n.title}{n.status && <span className="muted">, {n.status}</span>}</li>)}</ul>}
       </section>}
     </article>
   );

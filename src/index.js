@@ -118,9 +118,9 @@ r.define('askSupplier', async ({ payload, context }) => {
 
 r.define('related', async ({ payload, context }) => {
   const { changes } = await canSee(context);
-  if (!changes) return [];
+  if (!changes) return { source: 'graph', items: [] };
   const change = (await readChanges(changes)).find((c) => c.key === payload.changeKey);
-  if (!change) return [];
+  if (!change) return { source: 'graph', items: [] };
   return relatedWork(context.cloudId, change.issueId);
 });
 

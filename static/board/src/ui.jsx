@@ -8,9 +8,8 @@ const LANGS = { en: 'English', de: 'German', es: 'Spanish', pt: 'Portuguese' };
 export const langName = (code) => LANGS[code] || code;
 
 /** Says where a figure or sentence came from. */
-export const From = ({ who }) => (
-  <span className={`from from-${who}`}>{who === 'code' ? 'Counted by code' : who === 'ai' ? 'Read by AI' : 'Teamwork Graph'}</span>
-);
+const SOURCES = { code: 'Counted by code', ai: 'Read by AI', graph: 'Teamwork Graph', jira: 'Jira links' };
+export const From = ({ who }) => <span className={`from from-${who}`}>{SOURCES[who]}</span>;
 
 export const Ticket = ({ id }) => (
   <button type="button" className="ticket" onClick={() => router.open(`/browse/${id}`)}>{id}</button>

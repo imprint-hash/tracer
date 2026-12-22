@@ -63,21 +63,37 @@ export async function ticketType(as, projectKey, wanted) {
   return types[0].id;
 }
 
-const RELATED = `query Tracer_related($id: ID!) {
-  jiraWorkItemHierarchy(id: $id, kinds: [LINKED, PARENT, CHILD, BLOCKS, BLOCKED_BY], first: 25) {
+const relatedQuery = (kinds) => `query Tracer_related($id: ID!) {
+  jiraWorkItemHierarchy(id: $id${kinds}, first: 25) {
     edges { node { __typename ... on JiraWorkItem { id } } }
   }
 }`;
+// The graph answered "In evaluation not implemented yet" to a list of several kinds (22 Dec 2026), so ask in simpler ways.
+const RELATED = [relatedQuery(''), relatedQuery(', kinds: [LINKED]')];
 
-/** Work already connected to a change, from the Teamwork Graph, as the person looking. */
+/**
+ * Work already connected to a change, as the person looking. The Teamwork Graph is asked first.
+ * If it cannot answer, Jira's own issue links are used, and `source` says so.
+ */
 export async function relatedWork(cloudId, issueId) {
-  const response = await user().requestTeamworkGraph(RELATED, { id: `ari:cloud:jira:${cloudId}:issue/${issueId}` });
-  const ids = await readRelated(response);
-  console.log(`Teamwork Graph: ${ids.length} connected to ${issueId}`);
-  if (!ids.length) return [];
-  // The graph says what is connected; Jira gives the names, and only for tickets this person can open.
+  let ids;
+  let source = 'graph';
+  for (const query of RELATED) {
+    try {
+      ids = await readRelated(await user().requestTeamworkGraph(query, { id: `ari:cloud:jira:${cloudId}:issue/${issueId}` }));
+      break;
+    } catch { /* the reason is already logged */ }
+  }
+  if (!ids) {
+    source = 'jira';
+    const issue = await call(user(), route`/rest/api/3/issue/${issueId}?fields=issuelinks`);
+    ids = [...new Set((issue.fields.issuelinks || []).map((l) => (l.inwardIssue || l.outwardIssue)?.id).filter(Boolean))];
+  }
+  console.log(`Related work: ${ids.length} from ${source}`);
+  if (!ids.length) return { source, items: [] };
+  // Jira gives the names, and only for tickets this person can open.
   const issues = await search(user(), `id in (${ids.join(',')}) ORDER BY key`, ['summary', 'status']);
-  return issues.map((i) => ({ key: i.key, title: i.fields.summary, status: i.fields.status?.name || '' }));
+  return { source, items: issues.map((i) => ({ key: i.key, title: i.fields.summary, status: i.fields.status?.name || '' })) };
 }
 
 /** The backend call returns a raw response, so the body has to be unpacked. A failure must never look like "nothing linked". */

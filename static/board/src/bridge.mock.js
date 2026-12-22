@@ -15,7 +15,7 @@ const handlers = {
   decide: (p) => (cases[p.signalId] = { ...p, at: new Date().toISOString() }),
   investigate: (p) => { cases[p.signalId] = { status: 'investigating', issueKey: 'ENG-8', signalId: p.signalId }; return { issueKey: 'ENG-8', already: false, linked: 16, wanted: 16 }; },
   askSupplier: () => ({ key: 'ENG-1' }),
-  related: () => [{ key: 'ENG-8', title: '8D: Brake booster, K3, 12 complaints', status: 'To Do' }],
+  related: () => ({ source: 'graph', items: [{ key: 'ENG-8', title: '8D: Brake booster, K3, 12 complaints', status: 'To Do' }] }),
   configure: (p) => p,
 };
 export const invoke = (name, payload = {}) => wait(handlers[name](payload));
