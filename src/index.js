@@ -62,7 +62,7 @@ r.define('start', async ({ payload, context }) => {
   await requirePermission(config.complaints, 'ADMINISTER_PROJECTS', NOT_ADMIN);
   const step = payload.step === 'load' ? 'load' : 'scan';
   if (!config.changes) throw new Error('Choose your engineering changes project in Setup first.');
-  if (step === 'load') await requirePermission(config.changes, 'ADMINISTER_PROJECTS', 'Loading the demo also needs admin access to the engineering changes project.');
+  if (step === 'load') await requirePermission(config.changes, 'CREATE_ISSUES', `You need permission to create tickets in ${config.changes} to load the demo.`);
   const job = await getJob();
   const busy = ['queued', 'loading', 'reading'].includes(job?.state) && Date.now() - Date.parse(job.at) < 10 * 60000;
   if (busy) return job;
