@@ -23,4 +23,19 @@ These rules were written and committed after counting the cases, and before runn
 3. *None.*
 4. *False links:* the same change date applied to other parts with at least 10 complaints and no recall of that part within 24 months either side.
 
-The result will be added below, whatever it is.
+## Result, 22 December 2026
+
+Full list: [link-test-dated.json](link-test-dated.json). To run it, put NHTSA's files in one folder, then `python3 scripts/dated.py <folder> dated.json` and `node scripts/links.js dated.json link-test-dated`.
+
+| | Links shown | Marked "strong" |
+| --- | --- | --- |
+| The change behind the recall | 26 of 107 (24%) | 1 |
+| A different change | 5 of 107 | 0 |
+| Nothing shown | 76 of 107 | |
+| Other parts, where any link is false | 52 of 394 (13%) | 8 |
+
+- **Better than chance, but far from reliable.** The right change came up almost twice as often as a false one. A gap this big would be unlikely by luck (about 1 in 200, one-sided Fisher test, treating every group as independent, which is only roughly true).
+- **It mostly stays quiet.** In 7 of 10 cases it showed nothing.
+- **"Strong" did not mean more reliable here.** 1 real link was marked strong, against 8 false ones.
+- The two tests use different recalls and years, so better dates are the likely reason for the improvement, not a proven one.
+- We ran this once and changed nothing in the linking code.

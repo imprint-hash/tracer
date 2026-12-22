@@ -85,7 +85,7 @@ Limits you should know:
 
 - Slow, faint problems are mostly missed.
 - Tracer raises more false alarms than the monthly review: 23 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every four years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
-- **Linking needs exact build dates.** It works on simulated companies, but not on public complaints, which only show the model year. See [the test on 248 real recalls](#can-it-find-the-right-change-on-real-cars).
+- **Linking needs exact build dates.** It works well on simulated companies and much less well on public complaints. See [the tests on real recalls](#can-it-find-the-right-change-on-real-cars).
 - An investigation is assigned to whoever is on the engineering change, or else to the person who opened it, and the change gets a comment. Jira does the notifying.
 - The Rovo agent has been tried live. The MCP server uses the same actions but has not been tried from an outside client.
 
@@ -114,15 +114,21 @@ We also ran the same detector, unchanged, on complaints owners sent to NHTSA, ov
 
 ### Can it find the right change on real cars?
 
-Car makers do not publish their engineering changes, but a recall filing names the part and the affected cars. We used 248 real recalls as an answer key, with [rules committed before the test](docs/link-test.md).
+Car makers do not publish their engineering changes, but a recall filing names the part and the affected cars. We used real recalls as an answer key, twice, with the rules committed before each run and the linking code unchanged.
 
-- **On public data, not reliably.** Tracer found the right change in 26 of 248 (10%). It also linked other parts by mistake in 132 of 1,531 (9%).
-- **Public complaints only show the model year, and Tracer needs the build date.** On 100 made-up companies it named the right change 95 times with exact dates, and 0 times with only the year.
+| How cars were dated | Right change | Wrong change | False links on other parts |
+| --- | --- | --- | --- |
+| [Model year only](docs/link-test.md) | 26 of 248 (10%) | 21 | 132 of 1,531 (9%) |
+| [Purchase date, first owners](docs/link-test-dated.md) | 26 of 107 (24%) | 5 | 52 of 394 (13%) |
+
+- **Better dates, better answers.** With only the model year it is barely better than chance. With purchase dates, the right change comes up almost twice as often as a false one.
+- **It is still a hint, not an answer.** It showed nothing in 76 of the 107 cases, and a link marked "strong" was no more reliable. That is why a person decides.
+- **Simulated companies show the same thing.** For the brake problem it named the right change 95 times in 100 with exact build dates, and 0 times with only the year.
 - **It copes better with untidy complaints.** With 3 in 10 filed under the wrong part, it still got 92 of 100.
 
 A car maker can look up the exact build date from the VIN. Trying Tracer on one maker's own data is the next real test.
 
-Run them yourself: `npm run backtest`, `node scripts/recalls.js` and `node scripts/data-quality.js`. The 248-recall test needs NHTSA's files first, see [docs/link-test.md](docs/link-test.md).
+Run them yourself: `npm run backtest`, `node scripts/recalls.js` and `node scripts/data-quality.js`. The two linking tests need NHTSA's files first. The steps are in their pages.
 
 ## Try it
 

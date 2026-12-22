@@ -56,4 +56,6 @@ Download them from https://static.nhtsa.gov/odi/ffdd/ (`rcl` and `cmpl` folders)
 | Build month only (rounded down) | 2 of 100 |
 | Build year only, like the public data | 0 of 100 |
 
-**What we take from it:** Tracer needs the exact build date of each car. A car maker can look that up from the VIN. Public complaints only show the model year. This fits the weak result, but it does not prove that better dates would have fixed it. That needs a real maker's data.
+**What we take from it:** Tracer needs the exact build date of each car. A car maker can look that up from the VIN. This test only had the model year. This fits the weak result, but it does not prove that better dates would have fixed it. That needs a real maker's data.
+
+**Correction:** we first wrote that public complaints only show the model year. Older ones often give a purchase date too. We used those in [a second test](link-test-dated.md), and it did better.

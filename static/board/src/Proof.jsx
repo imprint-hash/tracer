@@ -7,6 +7,7 @@ import { partName } from '#core/parts.js';
 import backtest from '../../../docs/backtest.json';
 import real from '../../../docs/recall-test.json';
 import { summary as links } from '../../../docs/link-test.json';
+import { summary as dated } from '../../../docs/link-test-dated.json';
 import quality from '../../../docs/data-quality.json';
 import { From, nice, plural } from './ui.jsx';
 
@@ -81,11 +82,18 @@ export function Proof({ complaints }) {
       </section>
       <section>
         <h3>Finding the right change <From who="code" /></h3>
-        <p>We also used {links.cases} real recalls as an answer key, because each filing names the part and the affected cars.</p>
+        <p>A recall filing names the part and the affected cars, so real recalls can be an answer key. We tried it twice, with the rules fixed before each run.</p>
+        <div className="scroll"><table>
+          <thead><tr><th>How cars were dated</th><th>Right change</th><th>Wrong change</th><th>False links on other parts</th></tr></thead>
+          <tbody>
+            <tr><td>Model year only</td><td>{share(links.found, links.cases)}</td><td>{links.wrong}</td><td>{share(links.falseLinks, links.otherParts)}</td></tr>
+            <tr><td>Purchase date</td><td>{share(dated.found, dated.cases)}</td><td>{dated.wrong}</td><td>{share(dated.falseLinks, dated.otherParts)}</td></tr>
+          </tbody>
+        </table></div>
         <ul>
-          <li>On public complaints it does not work reliably. Tracer found the right change in {links.found} of {links.cases}, and linked other parts by mistake in {links.falseLinks} of {links.otherParts}.</li>
-          <li>Public complaints only show the model year. On {quality.rows[0].companies} made-up companies, Tracer named the right change {quality.rows[0].rightChange} times with exact build dates and {quality.rows.at(-1).rightChange} times with only the year.</li>
-          <li>So give it exact build dates. With 3 in 10 complaints under the wrong part, it still got {quality.rows[2].rightChange} of {quality.rows[2].companies}.</li>
+          <li>With only the model year, it is barely better than chance. With purchase dates, the right change comes up almost twice as often as a false one.</li>
+          <li>It is a hint, not an answer. It showed nothing in {dated.none} of the {dated.cases} cases, and links marked strong were no more reliable.</li>
+          <li>Give it exact build dates. On {quality.rows[0].companies} made-up companies it named the right change behind the brake problem {quality.rows[0].rightChange} times with them, and {quality.rows.at(-1).rightChange} times with only the year.</li>
         </ul>
       </section>
     </div>
