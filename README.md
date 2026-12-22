@@ -58,7 +58,7 @@ Limits you should know:
 - Slow, faint problems are mostly missed.
 - Tracer raises more false alarms than the monthly review: 23 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every four years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
 - Linking to engineering changes has only been tested on simulated companies, because car makers do not publish their changes.
-- The Rovo agent and MCP server are built and deployed, but not yet tested in a live chat, because our test site does not have Rovo.
+- The Rovo agent has been tried live. The MCP server uses the same actions but has not been tried from an outside client.
 
 ### Real recalls
 
@@ -72,6 +72,8 @@ We also ran the same detector, unchanged, on complaints owners sent to NHTSA, ov
 Run them yourself: `npm run backtest` and `node scripts/recalls.js`.
 
 ## Try it
+
+Judges: see [JUDGES.md](JUDGES.md) for a five-minute path.
 
 You need a Jira site, one project for complaints (we used Jira Service Management) and one for engineering changes.
 

@@ -52,7 +52,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
   const askRovo = async () => {
     setNote(null);
     try {
-      await rovo.open({ type: 'forge', agentName: 'Tracer', agentKey: 'tracer-agent', prompt: `Explain signal ${s.id} as of ${s.asOf}` });
+      await rovo.open({ type: 'forge', agentName: 'Tracer', agentKey: 'tracer-agent', prompt: `What is going on with ${s.title}, and which other models should we check? (signal ${s.id}, as of ${s.asOf})` });
     } catch (e) { setNote({ ok: false, text: `Rovo did not open: ${e.message}` }); }
   };
 
