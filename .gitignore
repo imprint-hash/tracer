@@ -3,3 +3,4 @@ node_modules/
 /.forge/
 static/board/dist/
 static/board/dist-mock/
+AGENTS.md

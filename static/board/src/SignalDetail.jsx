@@ -28,6 +28,8 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
   const [note, setNote] = useState(null);
   const [related, setRelated] = useState(null);
   const [all, setAll] = useState(false);
+  const [hasRovo, setHasRovo] = useState(false);
+  useEffect(() => { rovo.isEnabled().then((on) => setHasRovo(on === true)).catch(() => {}); }, []);
   const best = s.link.best;
   const repair = s.link.repair;
 
@@ -50,7 +52,6 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
   const askRovo = async () => {
     setNote(null);
     try {
-      if (!(await rovo.isEnabled())) { setNote({ ok: false, text: 'Rovo is switched off on this site. A site admin can turn it on in Atlassian Administration.' }); return; }
       await rovo.open({ type: 'forge', agentName: 'Tracer', agentKey: 'tracer-agent', prompt: `Explain signal ${s.id} as of ${s.asOf}` });
     } catch (e) { setNote({ ok: false, text: `Rovo did not open: ${e.message}` }); }
   };
@@ -84,7 +85,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           </>
         )}
         {best && <button disabled={busy || !latest} onClick={() => { setForm('supplier'); setText(supplierDraft(s)); }}>{best.change.kind === 'supplier' ? 'Ask supplier' : 'Ask change owner'}</button>}
-        <button className="quiet" onClick={askRovo}>Ask Rovo</button>
+        {hasRovo && <button className="quiet" onClick={askRovo}>Ask Rovo</button>}
         {!latest && <p className="hint">Move to the latest day to decide.</p>}
       </div>
       {form && (
