@@ -1,8 +1,36 @@
 # Tracer
 
+**Others tell you something is wrong. Tracer shows you where to look.**
+
+![The Tracer board: 30 brake complaints light up on a see-through car, next to the supplier change that 27 of those cars share](docs/images/car.jpg)
+
 Tracer is a Forge app for vehicle quality engineers. It reads field complaints in Jira, spots groups that are growing faster than normal, and shows which engineering change those cars have in common.
 
 Car makers already have the warning signs. They sit in complaints spread across dealers, languages and teams, while the engineering changes sit in another project. Tracer puts the two side by side so a person can decide sooner.
+
+## Why it matters
+
+- One faulty ignition switch was linked to [124 deaths](https://en.wikipedia.org/wiki/General_Motors_ignition_switch_recalls). Engineers had seen the problem in 2001. The recall came in 2014.
+- Researchers studied 3,117 US recalls from 1966 to 2013. [73% came in clusters](https://www.sciencedaily.com/releases/2021/02/210222082627.htm), a sign that car makers may be waiting for someone else to go first.
+
+## One example, start to finish
+
+Halden Motors is our made-up car company. This is what happens in the demo.
+
+1. **Complaints arrive.** Drivers report a soft brake pedal in German, Spanish, Portuguese and English. Each one looks like a one-off.
+2. **Tracer notices.** On 11 November it flags the K3's brake booster, because complaints are rising much faster than usual.
+3. **It compares.** 27 of the 30 cars were built since a supplier change on 12 October. Among other K3 complaints, it is 0 of 38.
+4. **It argues against itself.** 3 of the 30 cars were built before the change, and timing alone cannot prove the cause. It says both.
+5. **It looks ahead.** The K1 got the same part and has no brake complaints yet. Check those cars now.
+6. **A person decides.** One click opens an 8D investigation, links the tickets, assigns an owner and leaves a comment on the change.
+
+![The evidence for and against, counted by code](docs/images/evidence.jpg)
+
+![After one click: the investigation is open, 16 of 16 tickets are linked, an owner is set and the change has a comment](docs/images/opened.jpg)
+
+**Sometimes the answer is "not one of our changes".** Most of the K1 cars with exhaust complaints had body repairs first, so Tracer points there and blames no change.
+
+![Exhaust complaints traced to earlier body repairs](docs/images/repairs.jpg)
 
 ## What it does
 
@@ -57,7 +85,7 @@ Limits you should know:
 
 - Slow, faint problems are mostly missed.
 - Tracer raises more false alarms than the monthly review: 23 against 1, across 200 companies with nothing wrong, each watched for 170 days. That is about one false alarm every four years for a company with around 300 complaints in that time. A company with more parts, models or complaints should expect more.
-- Linking to engineering changes has only been tested on simulated companies, because car makers do not publish their changes.
+- **Linking needs exact build dates.** It works on simulated companies, but not on public complaints, which only show the model year. See [the test on 248 real recalls](#can-it-find-the-right-change-on-real-cars).
 - An investigation is assigned to whoever is on the engineering change, or else to the person who opened it, and the change gets a comment. Jira does the notifying.
 - The Rovo agent has been tried live. The MCP server uses the same actions but has not been tried from an outside client.
 
@@ -65,12 +93,36 @@ Limits you should know:
 
 We also ran the same detector, unchanged, on complaints owners sent to NHTSA, over the two years before eleven real recalls. The cases and rules were [committed before](docs/recall-test.md) any complaint was downloaded.
 
+| Vehicle | Part | NHTSA recall | Tracer, as tested | Monthly review |
+| --- | --- | --- | --- | --- |
+| Compact car, 2022 | Steering | 24V744000 | 674 days before | 643 days before |
+| SUV, 2015 | Power train | 16V240000 | 77 days before | 56 days before |
+| Compact car, 2010 | Service brakes | 10V039000 | 44 days before | 40 days before |
+| Compact car, 2007 | Steering | 10V073000 | 209 days before | 184 days before |
+| Compact car, 2007 | Electrical system | 14V047000 | Missed | Missed |
+| SUV, 2020 | Exterior lighting | 24V148000 | 383 days before | 364 days before |
+| Minivan, 2018 | Latches/locks/linkages | 18V795000 | Missed | Missed |
+| Electric car, 2019 | Electrical system | 20V701000 | Missed | Missed |
+| Mid-size car, 2011 | Engine | 15V568000 | Missed | 133 days before |
+| SUV, 2013 | Engine | 13V583000 | Missed | 86 days before |
+| SUV, 2020 | Power train | 20V693000 | 261 days before | Missed |
+
 - As it was then, Tracer flagged 6 of the 11 recalled parts before the recall was filed. Parts on the same vehicles that were not recalled were flagged 11 times out of 179.
 - The monthly review found 7 of 11, and flagged 3 of the 179. In the 5 cases both found, Tracer was earlier every time, by 4 to 31 days (median 21).
 - Tracer missed two slow-building engine problems that the monthly review found. **After seeing that, we added the monthly rule to Tracer as a backup.** With it, 8 of the 11 are flagged and still 11 of the 179. That is a fix made after the test, not a fresh result. The simulated table above is a fresh one: 200 companies we had not used before.
 - We picked well-known recalls. For some, complaints rose after news coverage or an open investigation.
 
-Run them yourself: `npm run backtest` and `node scripts/recalls.js`.
+### Can it find the right change on real cars?
+
+Car makers do not publish their engineering changes, but a recall filing names the part and the affected cars. We used 248 real recalls as an answer key, with [rules committed before the test](docs/link-test.md).
+
+- **On public data, not reliably.** Tracer found the right change in 26 of 248 (10%). It also linked other parts by mistake in 132 of 1,531 (9%).
+- **Public complaints only show the model year, and Tracer needs the build date.** On 100 made-up companies it named the right change 95 times with exact dates, and 0 times with only the year.
+- **It copes better with untidy complaints.** With 3 in 10 filed under the wrong part, it still got 92 of 100.
+
+A car maker can look up the exact build date from the VIN. Trying Tracer on one maker's own data is the next real test.
+
+Run them yourself: `npm run backtest`, `node scripts/recalls.js` and `node scripts/data-quality.js`. The 248-recall test needs NHTSA's files first, see [docs/link-test.md](docs/link-test.md).
 
 ## Try it
 

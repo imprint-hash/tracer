@@ -1,0 +1,48 @@
+{
+ "ran": "2026-12-22",
+ "problem": "K3|brake_booster",
+ "rows": [
+  {
+   "label": "Exact build date, 1 in 10 under the wrong part",
+   "companies": 100,
+   "flagged": 100,
+   "rightChange": 95
+  },
+  {
+   "label": "2 in 10 under the wrong part",
+   "companies": 100,
+   "flagged": 100,
+   "rightChange": 93
+  },
+  {
+   "label": "3 in 10 under the wrong part",
+   "companies": 100,
+   "flagged": 99,
+   "rightChange": 92
+  },
+  {
+   "label": "5 in 10 under the wrong part",
+   "companies": 100,
+   "flagged": 90,
+   "rightChange": 76
+  },
+  {
+   "label": "Build month only",
+   "companies": 100,
+   "flagged": 100,
+   "rightChange": 2
+  },
+  {
+   "label": "Build quarter only",
+   "companies": 100,
+   "flagged": 100,
+   "rightChange": 0
+  },
+  {
+   "label": "Build year only",
+   "companies": 100,
+   "flagged": 100,
+   "rightChange": 0
+  }
+ ]
+}

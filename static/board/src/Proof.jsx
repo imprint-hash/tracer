@@ -6,6 +6,8 @@ import { dayOf } from '#core/engine/stats.js';
 import { partName } from '#core/parts.js';
 import backtest from '../../../docs/backtest.json';
 import real from '../../../docs/recall-test.json';
+import { summary as links } from '../../../docs/link-test.json';
+import quality from '../../../docs/data-quality.json';
 import { From, nice, plural } from './ui.jsx';
 
 // Kinds of car, not brands: the full list with names and recall numbers is in docs/recall-test.md.
@@ -74,7 +76,16 @@ export function Proof({ complaints }) {
           <li>After seeing this we added the monthly rule to Tracer as a backup. With it, {real.cases.filter((c) => c.bothLead).length} of {real.cases.length} are flagged, and {real.control.both} of {real.control.groups} other parts. That is a fix made after the test, not a fresh result.</li>
           <li>On its own, the monthly review found {real.cases.filter((c) => c.reviewLead).length}, and flagged {real.control.review} of the others. Where both found the problem, Tracer was earlier every time. It missed two that built up slowly.</li>
           <li>For some of these, complaints rose after news coverage or an open investigation. A flag does not mean the maker could have known the cause.</li>
-          <li>This tests spotting only. Car makers do not publish their engineering changes, so linking has only been tested on made-up companies.</li>
+          <li>This tests spotting only. Linking is tested below.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Finding the right change <From who="code" /></h3>
+        <p>We also used {links.cases} real recalls as an answer key, because each filing names the part and the affected cars.</p>
+        <ul>
+          <li>On public complaints it does not work reliably. Tracer found the right change in {links.found} of {links.cases}, and linked other parts by mistake in {links.falseLinks} of {links.otherParts}.</li>
+          <li>Public complaints only show the model year. On {quality.rows[0].companies} made-up companies, Tracer named the right change {quality.rows[0].rightChange} times with exact build dates and {quality.rows.at(-1).rightChange} times with only the year.</li>
+          <li>So give it exact build dates. With 3 in 10 complaints under the wrong part, it still got {quality.rows[2].rightChange} of {quality.rows[2].companies}.</li>
         </ul>
       </section>
     </div>
