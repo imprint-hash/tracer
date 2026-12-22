@@ -71,8 +71,19 @@ const RELATED = `query Tracer_related($id: ID!) {
 
 /** Work already connected to a change, from the Teamwork Graph, as the person looking. */
 export async function relatedWork(cloudId, issueId) {
-  const { data, errors } = await user().requestTeamworkGraph(RELATED, { id: `ari:cloud:jira:${cloudId}:issue/${issueId}` });
-  if (errors?.length) throw new Error(errors[0].message);
-  return (data?.jiraWorkItemHierarchy?.edges || []).map((e) => e.node).filter((n) => n?.title)
+  const response = await user().requestTeamworkGraph(RELATED, { id: `ari:cloud:jira:${cloudId}:issue/${issueId}` });
+  return readRelated(response);
+}
+
+/** The backend call returns a raw response, so the body has to be unpacked. A failure must never look like "nothing linked". */
+export async function readRelated(response) {
+  const body = await response.json().catch(() => null);
+  const problem = !response.ok || !body?.data?.jiraWorkItemHierarchy || body.errors?.length;
+  if (problem) {
+    const why = body?.errors?.map((e) => e.message).join('; ') || `status ${response.status}`;
+    console.error('Teamwork Graph:', why);
+    throw new Error(`Teamwork Graph: ${why}`);
+  }
+  return (body.data.jiraWorkItemHierarchy.edges || []).map((e) => e.node).filter((n) => n?.title)
     .map((n) => ({ id: n.id, title: n.title, status: n.status?.name || '' }));
 }
