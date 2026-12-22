@@ -28,12 +28,13 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
   const [note, setNote] = useState(null);
   const [related, setRelated] = useState(null);
   const [all, setAll] = useState(false);
+  const [tab, setTab] = useState('evidence');
   const [hasRovo, setHasRovo] = useState(false);
   useEffect(() => { rovo.isEnabled().then((on) => setHasRovo(on === true)).catch(() => {}); }, []);
   const best = s.link.best;
   const repair = s.link.repair;
 
-  useEffect(() => { setForm(null); setNote(null); setAll(false); }, [s.id]);
+  useEffect(() => { setForm(null); setNote(null); setAll(false); setTab('evidence'); }, [s.id]);
   useEffect(() => {
     if (!best) { setRelated(null); return undefined; }
     let live = true;
@@ -57,6 +58,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
   };
 
   const status = decision?.status || 'open';
+  const shownTab = tab === 'next' && !s.next.length ? 'evidence' : tab;
   const shown = [...s.complaints].reverse().slice(0, all ? undefined : 4);
 
   return (
@@ -98,7 +100,9 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
       )}
       {note && <p role="status" className={note.ok ? 'note' : 'note bad'}>{note.text}</p>}
 
-      <section>
+      <div className="tabs" role="tablist" aria-label="Signal details">{[['evidence', 'Evidence'], ...(s.next.length ? [['next', `Who is next? ${s.next.map((n) => n.model).join(', ')}`]] : []), ['said', `What drivers said (${s.count})`]].map(([k, t]) => <button key={k} role="tab" aria-selected={shownTab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
+
+      {shownTab === 'evidence' && <section>
         <h3>What these cars share <From who="code" /></h3>
         {best && <div className="compare">
           <Cars hits={best.hits} total={best.total} label={best.change.kind === 'software' ? `run software ${best.change.version} or later` : `built since ${nice(best.change.effective)}`} />
@@ -113,9 +117,9 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           <div><h4>Against</h4><ul>{s.link.evidence.against.map((e) => <li key={e}>{e}</li>)}</ul></div>
         </div>
         {s.link.ruledOut.length > 0 && <details><summary>Changes ruled out ({s.link.ruledOut.length})</summary><ul>{s.link.ruledOut.map((c) => <li key={c.change.key}><Ticket id={c.change.key} /> {c.change.title}. {c.sameComponent ? `Only ${c.hits} of ${c.total} cars exposed, or no more than usual.` : 'Different part.'}</li>)}</ul></details>}
-      </section>
+      </section>}
 
-      {s.next.length > 0 && <section>
+      {shownTab === 'next' && <section>
         <h3>Who is next? <From who="code" /></h3>
         <p>{best.change.key} also went into {s.next.map((n) => n.model).join(' and ')}. Check these cars before more drivers are affected.</p>
         <ul className="next">{s.next.map((n) => (
@@ -127,7 +131,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         </ul>
       </section>}
 
-      <section>
+      {shownTab === 'said' && <section>
         <h3>What drivers said <From who="ai" /></h3>
         <ul className="said">{shown.map((c) => (
           <li key={c.id}>
@@ -137,9 +141,9 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           </li>))}
         </ul>
         {s.complaints.length > 4 && <button className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.complaints.length}`}</button>}
-      </section>
+      </section>}
 
-      {best && <section>
+      {best && shownTab === 'evidence' && <section>
         <h3>Already connected to {best.change.key} {related?.items && <From who={related.source} />}</h3>
         {related === 'loading' && <p className="muted">Looking up connected work…</p>}
         {related === 'failed' && <p className="muted">Connected work could not be loaded.</p>}

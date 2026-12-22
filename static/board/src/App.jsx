@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { invoke } from '#bridge';
 import { board, latestDate, nextDay, raisedOver } from '#core/analysis.js';
 import { dayOf, isoOf } from '#core/engine/stats.js';
+import { CarStage } from './CarStage.jsx';
 import { TraceBoard } from './TraceBoard.jsx';
 import { SignalDetail } from './SignalDetail.jsx';
 import { Proof } from './Proof.jsx';
@@ -17,6 +18,7 @@ export function App() {
   const [asOf, setAsOf] = useState(null);
   const [selected, setSelected] = useState(null);
   const [playing, setPlaying] = useState(false);
+  const [view, setView] = useState('car');
 
   const load = useCallback(async () => {
     try { setData(await invoke('board')); setError(''); } catch (e) { setError(e.message); }
@@ -77,14 +79,16 @@ export function App() {
       {tab === 'Signals' && complaints.length > 0 && <>
         <section className="stage">
           <div className="stagehead">
-            <h2>{signals.length ? `${plural(open, 'signal')} ${open === 1 ? 'needs' : 'need'} a decision` : 'Nothing unusual yet'}</h2>
+            <h2>{signals.length ? `${plural(open, 'open signal')}` : 'All quiet so far'}</h2>
+            <div className="switch" role="group" aria-label="View">{[['car', 'On the car'], ['time', 'Over time']].map(([k, t]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)}>{t}</button>)}</div>
             <div className="scrub">
               <button onClick={() => { if (!playing && day >= last) setAsOf(first); setPlaying(!playing); }}>{playing ? 'Pause' : 'Play'}</button>
               <input type="range" aria-label="Show the board as of" aria-valuetext={nice(day)} min={dayOf(first)} max={dayOf(last)} value={dayOf(day)} onChange={(e) => { setPlaying(false); setAsOf(isoOf(Number(e.target.value))); }} />
               <output>{nice(day)}</output>
             </div>
           </div>
-          <div className="scroll"><TraceBoard complaints={complaints} changes={data.changes} signals={signals} asOf={day} first={first} last={last} selected={current?.id} onSelect={setSelected} /></div>
+          {view === 'car' && <div className="scroll"><CarStage complaints={complaints} signal={current} signals={signals} asOf={day} onSelect={setSelected} /></div>}
+          {view === 'time' && <div className="scroll"><TraceBoard complaints={complaints} changes={data.changes} signals={signals} asOf={day} first={first} last={last} selected={current?.id} onSelect={setSelected} /></div>}
         </section>
         {signals.length > 0 && <div className="work">
           <ul className="list">{signals.map((s) => (
