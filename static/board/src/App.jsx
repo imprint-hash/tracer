@@ -63,7 +63,7 @@ export function App() {
   return (
     <main>
       <header className="top">
-        <h1>Tracer</h1>
+        <h1>Tracer</h1><p className="tagline">Shows you where to look</p>
         <nav aria-label="Tracer">{TABS.map((t) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{t}</button>)}</nav>
         <p className="muted" role="status">{BUSY.includes(state) || state === 'failed' ? jobText(data.job) : complaints.length ? `${plural(complaints.length, 'complaint')} read` : ''}</p>
       </header>

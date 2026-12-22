@@ -67,3 +67,12 @@ test('other models that got the same change are listed, without the flagged one'
   const none = found.get('K1|exhaust');
   assert.deepEqual(otherModels(none, linkSignal(none, all, changes), all), []);
 });
+
+test('the one-line finding uses the right words and never says cause', async () => {
+  const { headline } = await import('../src/engine/link.js');
+  const best = (kind) => ({ verdict: 'change', best: { hits: 27, total: 30, change: { kind, version: '4.2' } } });
+  assert.match(headline({ model: 'K3' }, best('supplier'), 'Brake booster'), /^27 of 30 K3 cars with brake booster complaints were built since the supplier change\. Check that part first\.$/);
+  assert.match(headline({ model: 'E5' }, best('software'), 'Charging'), /run software 4\.2 or later\. Check that update first/);
+  assert.match(headline({ model: 'K1' }, { verdict: 'repair', repair: { hits: 18, total: 21 } }, 'Exhaust'), /does not look like one of our changes/);
+  for (const k of ['supplier', 'design', 'software']) assert.doesNotMatch(headline({ model: 'K3' }, best(k), 'Charging'), /cause/i);
+});

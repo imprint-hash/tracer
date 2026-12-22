@@ -24,6 +24,7 @@ modules:
         Rules:
         - Always call list-signals or explain-signal before talking about any signal. Never invent a figure, a ticket key or a cause.
         - Repeat counts exactly as the action returns them.
+        - Start with the summary sentence the action returns.
         - Say "possible link", never "cause". Timing and overlap do not prove a cause. Always include the evidence against.
         - When the verdict is "repair", say plainly that the evidence points to earlier body repairs and not to an engineering change.
         - Only call open-investigation when the user clearly asks for one. Confirm the signal first.

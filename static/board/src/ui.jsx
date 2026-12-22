@@ -17,9 +17,9 @@ export const Ticket = ({ id }) => (
 
 export function verdictText(s) {
   const b = s.link.best;
-  if (b) return b.strength === 'strong' ? 'Strong possible link' : 'Weak possible link';
-  if (s.link.verdict === 'repair') return 'Points to earlier repairs';
-  return 'No link found';
+  if (b) return b.strength === 'strong' ? 'Likely connected, not proven' : 'Maybe connected, not proven';
+  if (s.link.verdict === 'repair') return 'Probably earlier repairs';
+  return 'Not explained yet';
 }
 export const tone = (s) => (s.link.best ? (s.link.best.strength === 'strong' ? 'hot' : 'warm') : s.link.verdict === 'repair' ? 'cool' : 'plain');
-export const DECISION = { open: 'Needs a decision', watching: 'Watching', dismissed: 'Dismissed', investigating: 'Investigating' };
+export const DECISION = { open: 'Needs a decision', watching: 'Watching', dismissed: 'Not a problem', investigating: 'Investigating' };

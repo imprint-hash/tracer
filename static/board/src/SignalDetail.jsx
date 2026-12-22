@@ -74,9 +74,8 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           <div><dt>Why</dt><dd>{s.trigger === 'steady' ? 'Slow build-up' : 'Sudden rise'}</dd></div>
           <div><dt>Decision</dt><dd>{DECISION[status]}</dd></div>
         </dl>
-        {best && <p className="link">Shares a change: <Ticket id={best.change.key} /> {best.change.title}, {nice(best.change.effective)}</p>}
-        {!best && s.link.verdict === 'repair' && <p className="link">Most of these cars had body repairs before the complaint. No engineering change fits.</p>}
-        {!best && s.link.verdict === 'unexplained' && <p className="link">No engineering change to this part fits these cars.</p>}
+        <p className="headline">{s.headline}</p>
+        {best && <p className="link">What changed: <Ticket id={best.change.key} /> {best.change.title}, {nice(best.change.effective)}</p>}
       </header>
 
       <div className="actions">
@@ -84,18 +83,18 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           <>
             <button className="primary" disabled={busy || !latest} onClick={() => act('investigate', {}, (r) => (r.already ? `${r.issueKey} was already open.` : `Opened ${r.issueKey} and linked ${r.linked} of ${r.wanted} tickets.`))}>Open investigation</button>
             <button disabled={busy || !latest} onClick={() => act('decide', { status: status === 'watching' ? 'open' : 'watching' }, () => (status === 'watching' ? 'No longer watching.' : 'Watching this signal.'))}>{status === 'watching' ? 'Stop watching' : 'Watch'}</button>
-            <button disabled={busy || !latest} onClick={() => { setForm('dismiss'); setText(''); }}>Dismiss</button>
+            <button disabled={busy || !latest} onClick={() => { setForm('dismiss'); setText(''); }}>Not a problem</button>
           </>
         )}
         {best && <button disabled={busy || !latest} onClick={() => { setForm('supplier'); setText(supplierDraft(s)); }}>{best.change.kind === 'supplier' ? 'Ask supplier' : 'Ask change owner'}</button>}
         {hasRovo && <button className="quiet" onClick={askRovo}>Ask Rovo</button>}
-        {!latest && <p className="hint">Move to the latest day to decide.</p>}
+        <p className="hint">{latest ? 'Tracer suggests. You decide.' : 'Move to the latest day to decide.'}</p>
       </div>
       {form && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); if (form === 'dismiss') act('decide', { status: 'dismissed', reason: text }, () => 'Dismissed.'); else act('askSupplier', { text }, (r) => `Comment added to ${r.key}.`); }}>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); if (form === 'dismiss') act('decide', { status: 'dismissed', reason: text }, () => 'Marked as not a problem.'); else act('askSupplier', { text }, (r) => `Comment added to ${r.key}.`); }}>
           <label htmlFor="t">{form === 'dismiss' ? 'Why is this not a concern?' : `Comment to add on ${best.change.key}`}</label>
           <textarea id="t" rows={form === 'dismiss' ? 2 : 6} value={text} onChange={(e) => setText(e.target.value)} required />
-          <div><button className="primary" disabled={busy || !text.trim()}>{form === 'dismiss' ? 'Dismiss signal' : 'Add comment'}</button><button type="button" onClick={() => setForm(null)}>Cancel</button></div>
+          <div><button className="primary" disabled={busy || !text.trim()}>{form === 'dismiss' ? 'Mark as not a problem' : 'Add comment'}</button><button type="button" onClick={() => setForm(null)}>Cancel</button></div>
         </form>
       )}
       {note && <p role="status" className={note.ok ? 'note' : 'note bad'}>{note.text}</p>}
@@ -103,7 +102,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
       <div className="tabs" role="tablist" aria-label="Signal details">{[['evidence', 'Evidence'], ...(s.next.length ? [['next', `Who is next? ${s.next.map((n) => n.model).join(', ')}`]] : []), ['said', `What drivers said (${s.count})`]].map(([k, t]) => <button key={k} role="tab" aria-selected={shownTab === k} onClick={() => setTab(k)}>{t}</button>)}</div>
 
       {shownTab === 'evidence' && <section>
-        <h3>What these cars share <From who="code" /></h3>
+        <h3>Why we think so <From who="code" /></h3>
         {best && <div className="compare">
           <Cars hits={best.hits} total={best.total} label={best.change.kind === 'software' ? `run software ${best.change.version} or later` : `built since ${nice(best.change.effective)}`} />
           <Cars hits={best.controlHits} total={best.controlTotal} label={`among other ${s.model} complaints`} />
@@ -113,10 +112,10 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           <Cars hits={repair.controlHits} total={repair.controlTotal} label={`among other ${s.model} complaints`} />
         </div>}
         <div className="cols">
-          <div><h4>For</h4><ul>{s.link.evidence.for.map((e) => <li key={e}>{e}</li>)}{!s.link.evidence.for.length && <li>Nothing yet.</li>}</ul></div>
-          <div><h4>Against</h4><ul>{s.link.evidence.against.map((e) => <li key={e}>{e}</li>)}</ul></div>
+          <div><h4>What fits</h4><ul>{s.link.evidence.for.map((e) => <li key={e}>{e}</li>)}{!s.link.evidence.for.length && <li>Nothing yet.</li>}</ul></div>
+          <div><h4>What does not fit</h4><ul>{s.link.evidence.against.map((e) => <li key={e}>{e}</li>)}</ul></div>
         </div>
-        {s.link.ruledOut.length > 0 && <details><summary>Changes ruled out ({s.link.ruledOut.length})</summary><ul>{s.link.ruledOut.map((c) => <li key={c.change.key}><Ticket id={c.change.key} /> {c.change.title}. {c.sameComponent ? `Only ${c.hits} of ${c.total} cars exposed, or no more than usual.` : 'Different part.'}</li>)}</ul></details>}
+        {s.link.ruledOut.length > 0 && <details><summary>{plural(s.link.ruledOut.length, 'other change')} we checked</summary><ul>{s.link.ruledOut.map((c) => <li key={c.change.key}><Ticket id={c.change.key} /> {c.change.title}. {c.sameComponent ? `${c.hits} of ${c.total} cars have it, which is not unusual enough.` : 'It changed a different part.'}</li>)}</ul></details>}
       </section>}
 
       {shownTab === 'next' && <section>
@@ -137,14 +136,14 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
           <li key={c.id}>
             <p className="gist">{c.gist || 'No summary.'}</p>
             <p className="original" lang={c.language}>{c.text}</p>
-            <p className="meta"><Ticket id={c.id} /><span>{nice(c.reported)}</span><span>{langName(c.language)}</span><span>built {nice(c.built)}</span>{best && <span>{exposed(c, best.change) ? 'exposed' : 'not exposed'}</span>}</p>
+            <p className="meta"><Ticket id={c.id} /><span>{nice(c.reported)}</span><span>{langName(c.language)}</span><span>built {nice(c.built)}</span>{best && <span>{`${exposed(c, best.change) ? 'has the new' : 'has the old'} ${best.change.kind === 'software' ? 'software' : 'part'}`}</span>}</p>
           </li>))}
         </ul>
         {s.complaints.length > 4 && <button className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.complaints.length}`}</button>}
       </section>}
 
       {best && shownTab === 'evidence' && <section>
-        <h3>Already connected to {best.change.key} {related?.items && <From who={related.source} />}</h3>
+        <h3>Tickets already linked to {best.change.key} {related?.items && <From who={related.source} />}</h3>
         {related === 'loading' && <p className="muted">Looking up connected work…</p>}
         {related === 'failed' && <p className="muted">Connected work could not be loaded.</p>}
         {related?.items?.length === 0 && <p className="muted">Nothing is linked to this change yet.</p>}

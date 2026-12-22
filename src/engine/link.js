@@ -91,7 +91,21 @@ export function otherModels(signal, link, allComplaints) {
 }
 
 const rank = (c) => ({ strong: 2, possible: 1, none: 0 })[c.strength];
-const pct = (x) => `${Math.round(x * 100)}%`;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const longDate = (iso) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+
+/** The whole finding in one or two plain sentences. The board, the ticket and Rovo all use this. */
+export function headline(signal, link, part) {
+  const { best, repair, verdict } = link;
+  const problem = part.toLowerCase();
+  if (best) {
+    const soft = best.change.kind === 'software';
+    const what = soft ? `run software ${best.change.version} or later` : best.change.kind === 'supplier' ? 'were built since the supplier change' : 'were built since the design change';
+    return `${best.hits} of ${best.total} ${signal.model} cars with ${problem} complaints ${what}. Check that ${soft ? 'update' : 'part'} first.`;
+  }
+  if (verdict === 'repair') return `This does not look like one of our changes. ${repair.hits} of ${repair.total} cars had a body repair first.`;
+  return `${signal.count} complaints and no change that explains them yet. Read what drivers said first.`;
+}
 
 /** Plain sentences, for and against. Written by code so the figures are exact. */
 function evidence(best, repair, repairExplains, signal, controlTotal) {
@@ -100,18 +114,18 @@ function evidence(best, repair, repairExplains, signal, controlTotal) {
   if (best) {
     const what = best.change.kind === 'software'
       ? `run software ${best.change.version} or later`
-      : `were built on or after ${best.change.effective}`;
+      : `were built since ${longDate(best.change.effective)}`;
     forIt.push(`${best.hits} of ${best.total} cars ${what}. Among other ${signal.model} complaints it is ${best.controlHits} of ${best.controlTotal}.`);
     forIt.push(`${best.change.key} changed the same part.`);
-    if (best.total - best.hits > 0) against.push(`${best.total - best.hits} of ${best.total} cars were not exposed to ${best.change.key}.`);
+    if (best.total - best.hits > 0) against.push(`${best.total - best.hits} of ${best.total} cars ${best.change.kind === 'software' ? 'run older software' : 'were built before this change'}.`);
   } else {
-    against.push('No engineering change to this part lines up with these cars.');
+    against.push('No engineering change to this part fits these cars.');
   }
   if (repairExplains) {
     forIt.push(`${repair.hits} of ${repair.total} cars had an earlier body repair. Among other ${signal.model} complaints it is ${repair.controlHits} of ${repair.controlTotal}.`);
   }
   if (signal.count < 8) against.push(`Only ${signal.count} complaints so far.`);
-  if (controlTotal < 15) against.push(`Only ${controlTotal} comparison cars, so shares are rough.`);
-  against.push('Timing and overlap cannot prove the cause. Parts need to be inspected.');
+  if (controlTotal < 15) against.push(`Only ${controlTotal} cars to compare with, so treat this as rough.`);
+  against.push('Timing alone cannot prove the cause. Someone needs to inspect the parts.');
   return { for: forIt, against };
 }
