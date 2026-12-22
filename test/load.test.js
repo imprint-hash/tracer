@@ -11,3 +11,13 @@ test('every handler named in the manifest exists', async () => {
   assert.equal(handlers.length, 6);
   for (const name of handlers) assert.equal(typeof backend[name], 'function', name);
 });
+
+test('a stuck job turns into one that can be tried again', async () => {
+  const { freshJob } = await import('../src/index.js');
+  const at = '2026-12-22T12:00:00.000Z';
+  const now = Date.parse(at);
+  assert.equal(freshJob({ state: 'reading', at }, now + 60000).state, 'reading');
+  assert.equal(freshJob({ state: 'reading', at }, now + 11 * 60000).state, 'failed');
+  assert.equal(freshJob({ state: 'ready', at }, now + 11 * 60000).state, 'ready');
+  assert.equal(freshJob(null), null);
+});

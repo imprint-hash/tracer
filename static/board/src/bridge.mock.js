@@ -9,7 +9,7 @@ const cases = {};
 const wait = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 150));
 
 const handlers = {
-  board: () => ({ config: { complaints: 'FC', changes: 'ENG' }, complaints: empty ? [] : complaints, changes, cases, admin: true, siteUrl: '', job: empty ? null : { state: 'ready', done: 309, total: 309, skipped: 0, usage: { input: 1, output: 1 } } }),
+  board: () => ({ config: { complaints: 'FC', changes: params.has('nokey') ? '' : 'ENG' }, complaints: empty ? [] : complaints, changes, cases, admin: true, siteUrl: '', job: params.has('busy') ? { state: 'reading', done: 120, total: 309 } : empty ? null : { state: 'ready', done: 309, total: 309, skipped: 0, usage: { input: 1, output: 1 } } }),
   job: () => ({ state: 'reading', done: 120, total: 309 }),
   start: () => ({ state: 'queued' }),
   decide: (p) => (cases[p.signalId] = { ...p, at: new Date().toISOString() }),

@@ -21,7 +21,7 @@ function supplierDraft(s) {
   ].join('\n');
 }
 
-export function SignalDetail({ s, decision, latest, onChanged }) {
+export function SignalDetail({ s, decision, latest, preview, onChanged }) {
   const [form, setForm] = useState(null); // 'supplier' | 'dismiss'
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
 
   useEffect(() => { setForm(null); setNote(null); setAll(false); setTab('evidence'); }, [s.id]);
   useEffect(() => {
-    if (!best) { setRelated(null); return undefined; }
+    if (!best || preview) { setRelated(null); return undefined; }
     let live = true;
     setRelated('loading');
     invoke('related', { changeKey: best.change.key }).then((r) => live && setRelated(r)).catch(() => live && setRelated('failed'));
@@ -78,7 +78,8 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         {best && <p className="link">What changed: <Ticket id={best.change.key} /> {best.change.title}, {nice(best.change.effective)}</p>}
       </header>
 
-      <div className="actions">
+      {preview && <p className="hint pad">Load this company or read your own tickets to open investigations and decide.</p>}
+      {!preview && <div className="actions">
         {decision?.issueKey ? <p>Investigation <Ticket id={decision.issueKey} /> is open.</p> : (
           <>
             <button className="primary" disabled={busy || !latest} onClick={() => act('investigate', {}, (r) => (r.already ? `${r.issueKey} was already open.` : `Opened ${r.issueKey} and linked ${r.linked} of ${r.wanted} tickets. ${r.owner ? `Assigned to ${r.owner}.` : 'Nobody is assigned yet.'}${r.told ? ` ${r.told} now has a comment about it.` : ''}`))}>Open investigation</button>
@@ -89,7 +90,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         {best && <button disabled={busy || !latest} onClick={() => { setForm('supplier'); setText(supplierDraft(s)); }}>{best.change.kind === 'supplier' ? 'Ask supplier' : 'Ask change owner'}</button>}
         {hasRovo && <button className="quiet" onClick={askRovo}>Ask Rovo</button>}
         <p className="hint">{latest ? 'Tracer suggests. You decide.' : 'Move to the latest day to decide.'}</p>
-      </div>
+      </div>}
       {form && (
         <form className="form" onSubmit={(e) => { e.preventDefault(); if (form === 'dismiss') act('decide', { status: 'dismissed', reason: text }, () => 'Marked as not a problem.'); else act('askSupplier', { text }, (r) => `Comment added to ${r.key}.`); }}>
           <label htmlFor="t">{form === 'dismiss' ? 'Why is this not a concern?' : `Comment to add on ${best.change.key}`}</label>
@@ -131,10 +132,10 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
       </section>}
 
       {shownTab === 'said' && <section>
-        <h3>What drivers said <From who="ai" /></h3>
+        <h3>What drivers said <From who={preview ? 'sample' : 'ai'} /></h3>
         <ul className="said">{shown.map((c) => (
           <li key={c.id}>
-            <p className="gist">{c.gist || 'No summary.'}</p>
+            {!preview && <p className="gist">{c.gist || 'No summary.'}</p>}
             <p className="original" lang={c.language}>{c.text}</p>
             <p className="meta"><Ticket id={c.id} /><span>{nice(c.reported)}</span><span>{langName(c.language)}</span><span>built {nice(c.built)}</span>{best && <span>{`${exposed(c, best.change) ? 'has the new' : 'has the old'} ${best.change.kind === 'software' ? 'software' : 'part'}`}</span>}</p>
           </li>))}
@@ -142,7 +143,7 @@ export function SignalDetail({ s, decision, latest, onChanged }) {
         {s.complaints.length > 4 && <button className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${s.complaints.length}`}</button>}
       </section>}
 
-      {best && shownTab === 'evidence' && <section>
+      {best && !preview && shownTab === 'evidence' && <section>
         <h3>Tickets already linked to {best.change.key} {related?.items && <From who={related.source} />}</h3>
         {related === 'loading' && <p className="muted">Looking up connected work…</p>}
         {related === 'failed' && <p className="muted">Connected work could not be loaded.</p>}

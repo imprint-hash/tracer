@@ -8,10 +8,11 @@ const LANGS = { en: 'English', de: 'German', es: 'Spanish', pt: 'Portuguese' };
 export const langName = (code) => LANGS[code] || code;
 
 /** Says where a figure or sentence came from. */
-const SOURCES = { code: 'Counted by code', ai: 'Read by AI', graph: 'Teamwork Graph', jira: 'Jira links' };
+const SOURCES = { code: 'Counted by code', ai: 'Read by AI', graph: 'Teamwork Graph', jira: 'Jira links', sample: 'Made-up text' };
 export const From = ({ who }) => <span className={`from from-${who}`}>{SOURCES[who]}</span>;
 
-export const Ticket = ({ id }) => (
+// Sample data has no tickets behind it, so there is nothing to open.
+export const Ticket = ({ id }) => (/^(Sample|Change) \d+$/.test(id) ? <b>{id}</b> :
   <button type="button" className="ticket" onClick={() => router.open(`/browse/${id}`)}>{id}</button>
 );
 

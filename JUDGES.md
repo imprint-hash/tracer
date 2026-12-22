@@ -4,8 +4,8 @@ You need a Jira site where you are an admin. All data is made up.
 
 1. **Install** Tracer in Jira from the link in our Devpost entry.
 2. **Pick two projects.** One for complaints (Jira Service Management or Jira), one for engineering changes. Empty ones are best.
-3. **Open Tracer** in the complaints project. If your changes project is not called `ENG`, enter its key under **Setup**.
-4. **Click Load demo company.** It creates 309 complaints and 7 changes, then reads them. Leave the page open; the text shows progress.
+3. **Open Tracer** in the complaints project. It opens on a sample company, so you can look around at once. If your changes project is not called `ENG`, type its key in the bar at the top.
+4. **Click Load demo company** to run the real thing: it creates 309 complaints and 7 changes in Jira, and AI reads each complaint. A bar shows progress.
 5. **Press Play.** Complaints arrive day by day on the car, and a part lights up when something is wrong. **Over time** shows the same complaints as dots.
 6. **Open Brake booster, K3.** You should see:
    - 30 complaints in 4 languages, first flagged on 11 November

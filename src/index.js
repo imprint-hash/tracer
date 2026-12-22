@@ -45,17 +45,24 @@ async function findSignal(signalId, asOf, context) {
   return { ...f, signals, signal: signals.find((s) => s.id === signalId) };
 }
 
+const STUCK = 10 * 60000;
+/** A job that stopped reporting is shown as failed, so nobody is left watching a bar that never moves. */
+export function freshJob(job, now = Date.now()) {
+  const busy = ['queued', 'loading', 'reading'].includes(job?.state);
+  return busy && now - Date.parse(job.at) >= STUCK ? { ...job, state: 'failed', error: 'It took too long. Please try again; tickets already created are not repeated.' } : job;
+}
+
 // The package is CommonJS, so its class sits under `default` in an ES module build.
 const Resolver = resolverPackage.default ?? resolverPackage;
 const r = new Resolver();
 
 r.define('board', async ({ context }) => {
   const { config, complaints, changes } = await facts(null, context);
-  const [cases, job, admin] = await Promise.all([allCases(), getJob(), allowed(config.complaints, 'ADMINISTER_PROJECTS').catch(() => false)]);
+  const [cases, job, admin] = await Promise.all([allCases(), getJob().then((j) => freshJob(j)), allowed(config.complaints, 'ADMINISTER_PROJECTS').catch(() => false)]);
   return { config, complaints, changes, cases, job, admin, siteUrl: context.siteUrl };
 });
 
-r.define('job', async ({ context }) => { await canSee(context); return getJob(); });
+r.define('job', async ({ context }) => { await canSee(context); return freshJob(await getJob()); });
 
 r.define('start', async ({ payload, context }) => {
   const config = await currentConfig(context);
@@ -63,8 +70,8 @@ r.define('start', async ({ payload, context }) => {
   const step = payload.step === 'load' ? 'load' : 'scan';
   if (!config.changes) throw new Error('Choose your engineering changes project in Setup first.');
   if (step === 'load') await requirePermission(config.changes, 'CREATE_ISSUES', `You need permission to create tickets in ${config.changes} to load the demo.`);
-  const job = await getJob();
-  const busy = ['queued', 'loading', 'reading'].includes(job?.state) && Date.now() - Date.parse(job.at) < 10 * 60000;
+  const job = freshJob(await getJob());
+  const busy = ['queued', 'loading', 'reading'].includes(job?.state);
   if (busy) return job;
   if (payload.fresh === true) await clearReadings();
   await setConfig({ complaints: config.complaints, changes: config.changes });

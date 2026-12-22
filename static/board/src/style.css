@@ -120,6 +120,15 @@ table { border-collapse: collapse; width: 100%; min-width: 620px; font-variant-n
 th, td { text-align: left; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); } th { color: var(--ink-2); font-weight: 600; font-size: 14px; }
 .vehicle { text-transform: capitalize; }
 .score { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 28px; padding: 18px 24px; border-radius: 28px; background: linear-gradient(100deg, #2b2a5c, #1f2246 60%, #2a2350); }
+.banner h2 { font-size: 20px; } .banner p { color: #cfd3ee; } .banner .hint { flex-basis: 100%; font-size: 13.5px; text-align: right; }
+.banner .actions { max-width: 420px; justify-content: flex-end; }
+.bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: #0c0d18; overflow: hidden; } .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a9ecff, #dcb0ff); transition: width 0.8s ease; }
+.bar.waiting i { width: 30%; animation: wait 1.6s ease-in-out infinite alternate; } @keyframes wait { to { margin-left: 70%; } }
+.ask { max-width: 370px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .ask label { flex-basis: 100%; } .ask input { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 999px; min-height: 40px; padding: 0 16px; width: 170px; }
+.pad { padding: 18px 26px; }
+@media (max-width: 760px) { .banner { grid-template-columns: minmax(0, 1fr); } .banner .actions { justify-content: flex-start; } .banner .hint { text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none !important; transition: none; } }
 .empty { padding: 72px 24px; display: grid; gap: 14px; justify-items: start; }
 
 body[data-place='issue'] { font-size: 14px; } .panel { padding: 12px 14px; display: grid; gap: 4px; } .panel.hot { border-radius: 14px; background: linear-gradient(120deg, #451c10, var(--hot-deep)); }
