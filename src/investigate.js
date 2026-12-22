@@ -61,7 +61,7 @@ async function tellPeople(s, issueKey) {
 }
 
 /** Creates the ticket as the person who asked, once per signal. */
-export async function openInvestigation(s, config, accountId) {
+export async function openInvestigation(s, config) {
   const existing = await getCase(s.id);
   if (existing?.issueKey) return { issueKey: existing.issueKey, already: true, linked: 0 };
   const typeId = await ticketType(user(), config.changes, ['task', 'bug']);
@@ -74,7 +74,7 @@ export async function openInvestigation(s, config, accountId) {
       labels: ['tracer-investigation'],
     },
   });
-  await setCase(s.id, { status: 'investigating', issueKey: issue.key, by: accountId, at: new Date().toISOString() });
+  await setCase(s.id, { status: 'investigating', issueKey: issue.key, at: new Date().toISOString() });
 
   // Links are helpful but not essential: a failed link must not lose the ticket.
   const targets = [...(s.link.best ? [s.link.best.change.key] : []), ...s.complaints.slice(-15).map((c) => c.id)];

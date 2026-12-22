@@ -93,7 +93,7 @@ r.define('decide', async ({ payload, context }) => {
   const signalId = String(payload.signalId || '').slice(0, 60);
   const old = await getCase(signalId);
   if (old?.issueKey) throw new Error(`${old.issueKey} is already open for this signal.`);
-  const value = { status: payload.status, reason, by: context.accountId, at: new Date().toISOString() };
+  const value = { status: payload.status, reason, at: new Date().toISOString() };
   await setCase(signalId, value);
   return value;
 });
@@ -101,7 +101,7 @@ r.define('decide', async ({ payload, context }) => {
 r.define('investigate', async ({ payload, context }) => {
   const { signal, config } = await findSignal(payload.signalId, null, context);
   if (!signal) throw new Error('That signal is no longer on the board.');
-  return openInvestigation(signal, config, context.accountId);
+  return openInvestigation(signal, config);
 });
 
 r.define('askSupplier', async ({ payload, context }) => {
@@ -149,5 +149,5 @@ export async function actionExplain(payload) {
 export async function actionInvestigate(payload, context) {
   const { signal, config } = await findSignal(payload.signalId);
   if (!signal) return { error: 'No such signal. Call list-signals first.' };
-  return openInvestigation(signal, config, context?.accountId || context?.principal?.accountId || null);
+  return openInvestigation(signal, config);
 }
