@@ -86,7 +86,7 @@ export function App() {
               <output>{nice(day)}</output>
             </div>
           </div>
-          {view === 'car' && <div className="scroll"><CarStage complaints={complaints} signal={current} signals={signals} asOf={day} onSelect={setSelected} /></div>}
+          {view === 'car' && <div className="scroll"><CarStage complaints={complaints} signal={current} signals={signals} asOf={day} onSelect={setSelected} still={playing} /></div>}
           {view === 'time' && <div className="scroll"><TraceBoard complaints={complaints} changes={changes} signals={signals} asOf={day} first={first} last={last} selected={current?.id} onSelect={setSelected} /></div>}
         </section>
         {signals.length > 0 && <div className="work">

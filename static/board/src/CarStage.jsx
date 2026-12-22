@@ -15,11 +15,28 @@ function Wheel({ x, hot }) {
     <g transform={`translate(${x} 322)`}>
       <circle r="64" className="tyre" /><circle r="47" className="rim" />
       <circle r="30" className={hot ? 'part-shape lit' : 'part-shape'} />
-      {Array.from({ length: 10 }, (_, i) => <path key={i} d="M-3.5 -10L-6 -45M3.5 -10L6 -45" className="spoke" transform={`rotate(${i * 36})`} />)}
+      <g className="spin">{Array.from({ length: 10 }, (_, i) => <path key={i} d="M-3.5 -10L-6 -45M3.5 -10L6 -45" className="spoke" transform={`rotate(${i * 36})`} />)}</g>
       <circle r="9" className="hub" />
     </g>
   );
 }
+
+/** The round showroom platform under the car. Its marks turn with the car. */
+const Platform = () => (
+  <g className="platform">
+    <ellipse cx="500" cy="386" rx="462" ry="40" fill="url(#floor)" />
+    <ellipse cx="500" cy="386" rx="462" ry="40" className="rim-line" />
+    <ellipse cx="500" cy="386" rx="446" ry="36" pathLength="720" className="marks" />
+  </g>
+);
+
+/** The far side of the car, seen through the glass. It slides behind the near side, which gives depth. */
+const FarSide = () => (
+  <g className="far" aria-hidden="true">
+    <path d={BODY} />
+    {[262, 742].map((x) => <g key={x}><circle cx={x} cy="322" r="60" /><circle cx={x} cy="322" r="44" /></g>)}
+  </g>
+);
 
 /** One part drawn inside the car. It lights up when it is the part in question. */
 const Shape = ({ k, lit, children }) => <g className={lit === k ? 'part-shape lit' : 'part-shape'}>{children}</g>;
@@ -27,8 +44,8 @@ const Shape = ({ k, lit, children }) => <g className={lit === k ? 'part-shape li
 function Car({ lit, electric }) {
   return (
     <g>
-      <ellipse cx="500" cy="386" rx="430" ry="20" fill="url(#floor)" />
       <path d={BODY} className="shell" />
+      <g clipPath="url(#body)"><path d="M-260 60H-150L-250 400H-360Z" className="sweep" /></g>
       <g className="inside">
         {/* seats, dashboard, floor */}
         <path d="M470 286C462 262 470 252 492 254L528 256C534 236 536 206 546 184C552 172 566 176 565 190C563 224 556 262 546 286Z" />
@@ -62,13 +79,17 @@ function Car({ lit, electric }) {
   );
 }
 
-function Callout({ x, w, from, className, kicker, title, lines, align }) {
+/** The dotted line from a part up to its box. It moves with the car, so it never comes loose from the part. */
+function Lead({ x, w, from, className }) {
   const [px, py] = from;
   const foot = 118;
-  const cx = align === 'left' ? Math.min(Math.max(px, x + 24), x + w - 24) : Math.max(Math.min(px, x + w - 24), x + 24);
+  const cx = Math.min(Math.max(px, x + 30), x + w - 30);
+  return <g className={`callout ${className}`}><path className="lead" d={cx === px ? `M${px} ${py - 16}V${foot - 14}` : `M${px} ${py - 16}V${foot + 16}H${cx}V${foot - 14}`} /></g>;
+}
+
+function Callout({ x, w, className, kicker, title, lines }) {
   return (
     <g className={`callout ${className}`}>
-      <path className="lead" d={cx === px ? `M${px} ${py - 16}V${foot}` : `M${px} ${py - 16}V${foot + 16}H${cx}V${foot}`} />
       <rect x={x} y="8" width={w} height="110" rx="16" />
       <text x={x + 18} y="33" className="kicker">{kicker}</text>
       <text x={x + 18} y="60" className="title">{title}</text>
@@ -80,7 +101,7 @@ function Callout({ x, w, from, className, kicker, title, lines, align }) {
 const short = (t, n) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
 /** The car seen through: every point is a part, sized by its complaints on this model so far. */
-export function CarStage({ complaints, signal, signals, asOf, onSelect }) {
+export function CarStage({ complaints, signal, signals, asOf, onSelect, still }) {
   const model = signal?.model;
   const counts = useMemo(() => {
     const out = {};
@@ -101,18 +122,24 @@ export function CarStage({ complaints, signal, signals, asOf, onSelect }) {
   const label = signal
     ? `${model} seen from the side. ${partName(lit)} is lit: ${plural(signal.count, 'complaint')}. ${why.title}. ${why.lines.join('. ')}.`
     : `Car seen from the side with ${Object.keys(counts).length} parts that have complaints. Nothing is flagged.`;
+  const left = at && at[0] < 500;
+  const what = signal && { x: left ? 16 : 700, w: 284, from: [at[0] + (left ? -6 : 6), at[1] + 50], className: 'what' };
+  const cause = signal && { x: left ? 314 : 312, w: 374, from: [at[0] + (left ? 6 : -6), at[1] + 50], className: 'why' };
   return (
-    <svg className={`car ${kind}`} viewBox="0 0 1000 446" role="img" aria-label={label}>
+    <svg className={`car ${kind} ${still ? 'still' : ''}`} viewBox="0 0 1000 482" role="img" aria-label={label}>
       <defs>
         <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7fd6ff" stopOpacity=".26" /><stop offset=".5" stopColor="#6f74d8" stopOpacity=".14" /><stop offset="1" stopColor="#c58bff" stopOpacity=".3" /></linearGradient>
         <linearGradient id="edge" x1="0" x2="1"><stop offset="0" stopColor="#a9ecff" /><stop offset=".5" stopColor="#a4adff" /><stop offset="1" stopColor="#dcb0ff" /></linearGradient>
         <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d6e6ff" stopOpacity=".3" /><stop offset="1" stopColor="#8b93e6" stopOpacity=".06" /></linearGradient>
         <radialGradient id="floor"><stop offset="0" stopColor="#8d8cff" stopOpacity=".5" /><stop offset="1" stopColor="#8d8cff" stopOpacity="0" /></radialGradient>
         <radialGradient id="heat"><stop offset="0" stopColor="var(--tone)" stopOpacity=".6" /><stop offset="1" stopColor="var(--tone)" stopOpacity="0" /></radialGradient>
-        <filter id="soft" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="7" /></filter>
+        <linearGradient id="sweep" x1="0" x2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#e6ecff" stopOpacity=".3" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <clipPath id="body"><path d={BODY} /></clipPath>
       </defs>
-      <g transform="translate(0 50)">
-        <path d={BODY} className="halo" filter="url(#soft)" />
+      <g transform="translate(0 50)"><Platform /></g>
+      <g className="turn"><g transform="translate(0 50)">
+        <FarSide />
+        {[24, 15, 8].map((w) => <path key={w} d={BODY} className="halo" strokeWidth={w} />)}
         <Car lit={lit} electric={electric} />
         {at && <circle cx={at[0]} cy={at[1]} r="74" fill="url(#heat)" className="heat" />}
         {Object.keys(PARTS).filter((p) => counts[p] && p !== lit && !(electric && p === 'exhaust') && !(!electric && model && p === 'charging')).map((p) => {
@@ -121,14 +148,12 @@ export function CarStage({ complaints, signal, signals, asOf, onSelect }) {
         })}
         {at && <g className="spot"><circle cx={at[0]} cy={at[1]} r="17" className="ring" /><circle cx={at[0]} cy={at[1]} r="17" /><text x={at[0]} y={at[1] + 5.5}>{signal.count}</text></g>}
       </g>
-      {signal && (() => {
-        const from = [at[0], at[1] + 50];
-        const left = at[0] < 500;
-        return <>
-          <Callout x={left ? 16 : 700} w={284} from={[from[0] + (left ? -6 : 6), from[1]]} align="left" className="what" kicker={`${model}, first flagged ${nice(signal.raisedOn)}`} title={partName(lit)} lines={[`${plural(signal.count, 'complaint')}, ${signal.lastWeek} in the last 7 days`, `Written in ${plural(signal.languages.length, 'language')}`]} />
-          <Callout x={left ? 314 : 312} w={374} from={[from[0] + (left ? 6 : -6), from[1]]} align="right" className="why" kicker={why.kicker} title={why.title} lines={why.lines} />
-        </>;
-      })()}
+        {signal && <><Lead {...what} /><Lead {...cause} /></>}
+      </g>
+      {signal && <>
+        <Callout {...what} kicker={`${model}, first flagged ${nice(signal.raisedOn)}`} title={partName(lit)} lines={[`${plural(signal.count, 'complaint')}, ${signal.lastWeek} in the last 7 days`, `Written in ${plural(signal.languages.length, 'language')}`]} />
+        <Callout {...cause} kicker={why.kicker} title={why.title} lines={why.lines} />
+      </>}
       {!signal && <text x="500" y="70" className="quietline">Each number is how many complaints that part has so far.</text>}
     </svg>
   );

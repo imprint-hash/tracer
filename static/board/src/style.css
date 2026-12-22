@@ -66,7 +66,19 @@ button.quiet { background: none; }
 
 .car { display: block; width: 100%; min-width: 720px; height: auto; --tone: var(--dim); }
 .car.hot { --tone: var(--hot); } .car.warm { --tone: var(--warm); } .car.cool { --tone: var(--cool); }
-.car .halo { fill: none; stroke: #8f93ff; stroke-width: 9; opacity: 0.4; }
+.car .halo { fill: none; stroke: #8f93ff; opacity: 0.1; }
+/* Showroom: the car turns a little on its platform. It holds still only while the timeline plays. */
+.turn { transform-origin: 500px 430px; animation: turn 5s ease-in-out infinite alternate; }
+.far { transform-origin: 500px 322px; fill: none; stroke: #a4adff; stroke-width: 1.4; opacity: 0.34; animation: far 5s ease-in-out infinite alternate; }
+.spin { animation: spin 10s linear infinite; }
+.sweep { fill: url(#sweep); animation: sweep 7s ease-in-out infinite; }
+.platform .rim-line { fill: none; stroke: #8d8cff; stroke-width: 1.4; opacity: 0.55; } .platform .marks { fill: none; stroke: #b9c1ff; stroke-width: 5; stroke-dasharray: 1.5 10.5; opacity: 0.5; animation: marks 5s ease-in-out infinite alternate; }
+@keyframes turn { from { transform: skewY(-1.8deg) scaleX(0.91); } 50% { transform: none; } to { transform: skewY(1.8deg) scaleX(0.91); } }
+@keyframes far { from { transform: translate(-58px, -8px) scaleX(0.985); } to { transform: translate(58px, -8px) scaleX(0.985); } }
+@keyframes marks { from { stroke-dashoffset: -36; } to { stroke-dashoffset: 36; } }
+@keyframes spin { to { transform: rotate(-360deg); } }
+@keyframes sweep { 0%, 35% { transform: translateX(0); } 85%, 100% { transform: translateX(1420px); } }
+.car.still :is(.turn, .far, .spin, .sweep, .marks) { animation-play-state: paused; }
 .shell { fill: url(#shell); } .outline { fill: none; stroke: url(#edge); stroke-width: 2.2; }
 .inside path { fill: #a4adff12; stroke: #a4adff; stroke-width: 1; opacity: 0.45; }
 .glass { fill: url(#glass); stroke: #cdd6ff; stroke-width: 1.1; stroke-opacity: 0.65; } .glint { stroke: #fff; stroke-width: 7; opacity: 0.07; }
